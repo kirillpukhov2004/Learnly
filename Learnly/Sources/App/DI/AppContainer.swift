@@ -11,7 +11,14 @@ import Foundation
 final class AppContainer {
     let courseRepository: CourseRepository
 
-    init(courseRepository: CourseRepository = MockCourseRepository()) {
+    let catalogBuilder: CatalogBuilding
+
+    init(
+        courseRepository: CourseRepository = MockCourseRepository(),
+        catalogBuilder: CatalogBuilding = CatalogBuilder()
+    ) {
         self.courseRepository = courseRepository
+
+        self.catalogBuilder = catalogBuilder
     }
 }

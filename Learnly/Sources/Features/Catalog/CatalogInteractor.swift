@@ -8,10 +8,6 @@
 import Foundation
 import Core
 
-protocol CatalogInteracting: Sendable {
-    func loadCourses() async throws -> [Course]
-}
-
 final class CatalogInteractor: CatalogInteracting {
     private let repository: any CourseRepository
 
