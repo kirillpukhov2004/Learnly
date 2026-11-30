@@ -7,5 +7,5 @@
 
 @MainActor
 protocol CatalogBuilding: Sendable {
-    func build(appRouter: AppRouter, repository: CourseRepository) -> CatalogView
+    func build(appRouter: AppRouter, repository: any CourseRepository) -> CatalogView
 }

@@ -6,6 +6,7 @@ let targetSettings: Settings = .settings(
     base: [
         "SWIFT_VERSION": "6",
         "SWIFT_STRICT_CONCURRENCY": "complete",
+        "SWIFT_UPCOMING_FEATURE_EXISTENTIAL_ANY": "YES",
         "ENABLE_USER_SCRIPT_SANDBOXING": "NO"
     ]
 )

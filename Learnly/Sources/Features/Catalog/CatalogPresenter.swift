@@ -10,12 +10,12 @@ import Core
 
 @Observable
 final class CatalogPresenter: CatalogPresenting {
-    private let interactor: CatalogInteracting
-    private let router: CatalogRouting
+    private let interactor: any CatalogInteracting
+    private let router: any CatalogRouting
 
     private(set) var state: CatalogState = .loading
 
-    init(interactor: CatalogInteracting, router: CatalogRouter) {
+    init(interactor: any CatalogInteracting, router: any CatalogRouting) {
         self.interactor = interactor
         self.router = router
     }

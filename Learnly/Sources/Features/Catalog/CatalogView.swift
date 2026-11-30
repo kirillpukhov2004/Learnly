@@ -8,7 +8,7 @@
 import SwiftUI
 
 struct CatalogView: View {
-    @State var presenter: CatalogPresenting
+    @State var presenter: any CatalogPresenting
 
     var body: some View {
         Group {
