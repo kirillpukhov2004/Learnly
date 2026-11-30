@@ -9,13 +9,13 @@ import Foundation
 
 @MainActor
 final class AppContainer {
-    let courseRepository: CourseRepository
+    let courseRepository: any CourseRepository
 
-    let catalogBuilder: CatalogBuilding
+    let catalogBuilder: any CatalogBuilding
 
     init(
-        courseRepository: CourseRepository = MockCourseRepository(),
-        catalogBuilder: CatalogBuilding = CatalogBuilder()
+        courseRepository: any CourseRepository = MockCourseRepository(),
+        catalogBuilder: any CatalogBuilding = CatalogBuilder()
     ) {
         self.courseRepository = courseRepository
 
