@@ -15,7 +15,7 @@ struct RootTabView: View {
     var body: some View {
         TabView(selection: $router.selectedTab) {
             NavigationStack(path: $router.catalogPath) {
-                CatalogBuilder.build(repository: container.courseRepository, appRouter: router)
+                container.catalogBuilder.build(appRouter: router, repository: container.courseRepository)
                     .navigationDestination(for: CatalogRoute.self) { route in
                         switch route {
                         case .courseDetail(let courseID):

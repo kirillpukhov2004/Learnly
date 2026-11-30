@@ -7,11 +7,6 @@
 
 import Core
 
-@MainActor
-protocol CatalogRouting: AnyObject {
-    func openCourse(with id: Course.ID)
-}
-
 final class CatalogRouter: CatalogRouting {
     private let appRouter: AppRouter
 
