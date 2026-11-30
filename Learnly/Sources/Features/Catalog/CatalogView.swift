@@ -51,6 +51,6 @@ struct CatalogView: View {
             }
         }
         .navigationTitle("Catalog")
-        .task { await presenter.reload() }
+        .task { await presenter.loadIfNeeded() }
     }
 }
