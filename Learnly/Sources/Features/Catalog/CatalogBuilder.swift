@@ -7,7 +7,7 @@
 
 import Foundation
 
-struct CatalogBuilder: CatalogBuilding {
+class CatalogBuilder: CatalogBuilding {
     func build(appRouter: AppRouter, repository: any CourseRepository) -> CatalogView {
         let router = CatalogRouter(appRouter: appRouter)
         let interactor = CatalogInteractor(repository: repository)
