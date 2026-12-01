@@ -10,7 +10,7 @@ import Foundation
 public actor TokenRefresher {
     private let tokenStorage: any AuthTokenStorage
 
-    public init(tokenStorage: any AuthTokenStorage, activeTask: Task<AuthTokens, Error>? = nil) {
+    public init(tokenStorage: any AuthTokenStorage, activeTask: Task<AuthTokens, any Error>? = nil) {
         self.tokenStorage = tokenStorage
         self.activeTask = activeTask
     }
