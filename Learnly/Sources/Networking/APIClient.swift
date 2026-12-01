@@ -11,7 +11,7 @@ public enum APIConfiguration {
     nonisolated(unsafe) static var baseURL = URL(string: "https://learnly-backend-ydxa.onrender.com/")!
 }
 
-public enum APIClientError: Error {
+public enum APIClientError: Error, Equatable {
     case server(statusCode: Int, reason: String)
 }
 

@@ -51,9 +51,9 @@ public enum AuthEndpoint: Endpoint {
 
     public var requiresAuth: Bool {
         switch self {
-        case .signup, .login:
+        case .signup, .login, .forgotPassword, .resetPassword, .refresh:
             return false
-        case .refresh, .forgotPassword, .resetPassword, .logout, .deleteAccount:
+        case .logout, .deleteAccount:
             return true
         }
     }
