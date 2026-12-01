@@ -15,12 +15,12 @@ public enum APIClientError: Error {
     case server(statusCode: Int, reason: String)
 }
 
-public final class APIClient {
+public final class APIClient: Sendable {
     private let baseURL: URL
     private let publicClient: any HTTPClient
     private let authenticatedClient: any HTTPClient
 
-    private lazy var decoder: JSONDecoder = {
+    private let decoder: JSONDecoder = {
         var decoder = JSONDecoder()
         decoder.dateDecodingStrategy = .iso8601
         return decoder
