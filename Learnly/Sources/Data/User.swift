@@ -7,10 +7,10 @@
 
 import Foundation
 
-public struct User: Codable, Sendable {
+public struct User: Equatable, Codable, Sendable {
     public var id: UUID
     public var email: String
-    public var displayName: String
+    public var name: String
     public var avatarURL: URL?
     public var isPasswordSet: Bool
     public var isGitHubLinked: Bool
@@ -19,7 +19,7 @@ public struct User: Codable, Sendable {
     public init(
         id: UUID,
         email: String,
-        displayName: String,
+        name: String,
         avatarURL: URL? = nil,
         isPasswordSet: Bool,
         isGitHubLinked: Bool,
@@ -27,7 +27,7 @@ public struct User: Codable, Sendable {
     ) {
         self.id = id
         self.email = email
-        self.displayName = displayName
+        self.name = name
         self.avatarURL = avatarURL
         self.isPasswordSet = isPasswordSet
         self.isGitHubLinked = isGitHubLinked

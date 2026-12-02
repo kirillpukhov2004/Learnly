@@ -7,17 +7,24 @@
 
 import Foundation
 
-public final class AuthRepository {
+public final class AuthRepository: Sendable {
     private let apiClient: APIClient
-    private let authTokenStorage: any AuthTokenStorage
+    private let tokenStorage: any AuthTokenStorage
 
     public init(apiClient: APIClient, authTokenStorage: any AuthTokenStorage) {
         self.apiClient = apiClient
-        self.authTokenStorage = authTokenStorage
+        self.tokenStorage = authTokenStorage
     }
 
-    public func signUp(email: String, password: String, displayName: String) async throws -> User {
-        let dto = SignUpRequestDTO(email: email, password: password, displayName: displayName)
+    public func restoreSession() async throws -> User? {
+        guard let tokens = try await tokenStorage.load() else { return nil }
+
+        let dto = RefreshTokenRequestDTO(refreshToken: tokens.refreshToken)
+        return try await authenticate(endpoint: .refresh(dto))
+    }
+
+    public func signUp(email: String, password: String, name: String) async throws -> User {
+        let dto = SignUpRequestDTO(email: email, password: password, displayName: name)
         return try await authenticate(endpoint: .signup(dto))
     }
 
@@ -28,7 +35,11 @@ public final class AuthRepository {
 
     public func logOut() async throws {
         try? await apiClient.send(AuthEndpoint.logout)
-        try await authTokenStorage.clear()
+        try await clearLocalSession()
+    }
+
+    public func clearLocalSession() async throws {
+        try await tokenStorage.clear()
     }
 
     private func authenticate(endpoint: AuthEndpoint) async throws -> User {
@@ -38,7 +49,7 @@ public final class AuthRepository {
             refreshToken: response.refreshToken,
             expiresAt: response.expiresAt
         )
-        try await authTokenStorage.save(tokens)
+        try await tokenStorage.save(tokens)
         return try response.user.toDomain()
     }
 }
