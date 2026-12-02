@@ -11,8 +11,8 @@ import Testing
 
 @Suite
 struct AuthRepositoryTests {
-    @Test("Sign up saves tokens and returns mapped User")
-    func signUpSavesTokensAndReturnsUser() async throws {
+    @Test("Signup saves tokens and returns mapped User")
+    func signupSavesTokensAndReturnsUser() async throws {
         let publicClient = MockHTTPClient { request in
             let response = HTTPURLResponse(
                 url: request.url!,
@@ -21,7 +21,7 @@ struct AuthRepositoryTests {
                 headerFields: nil
             )!
 
-            return (AuthRepositoryTests.authResponseJSON, response)
+            return (AuthRepositoryTests.mockResponseData, response)
         }
         let authenticatedClient = MockHTTPClient { _ in
             Issue.record("Signup should use public client, not authenticatedClient")
@@ -38,12 +38,12 @@ struct AuthRepositoryTests {
         let user = try await sut.signUp(
             email: "alice@learnly.test",
             password: "password123",
-            displayName: "Alice"
+            name: "Alice"
         )
 
         // 1. Verify User mapping
         #expect(user.email == "alice@learnly.test")
-        #expect(user.displayName == "Alice")
+        #expect(user.name == "Alice")
 
         // 2. Verify tokens were saved
         let savedTokens = try #require(await tokenStorage.tokens)
@@ -60,12 +60,11 @@ struct AuthRepositoryTests {
     @Test("Failed login throws server error and does not save tokens")
     func loginFailureDoesNotSaveTokens() async throws {
         let tokenStorage = InMemoryAuthTokenStorage()
-        let errorJSON = Data(#"{"error":true,"reason":"Invalid email or password."}"#.utf8)
         let publicClient = MockHTTPClient { request in
             let response = HTTPURLResponse(
                 url: request.url!, statusCode: 401, httpVersion: nil, headerFields: nil
             )!
-            return (errorJSON, response)
+            return (Self.mockErrorData, response)
         }
         let sut = makeSUT(publicClient: publicClient, tokenStorage: tokenStorage)
 
@@ -77,10 +76,7 @@ struct AuthRepositoryTests {
 
     @Test("Logout still clears local tokens even if server request fails")
     func logoutClearsTokensWhenServerFails() async throws {
-        let existingTokens = AuthTokens(
-            accessToken: "a", refreshToken: "r", expiresAt: "2026-12-01T12:00:00Z"
-        )
-        let tokenStorage = InMemoryAuthTokenStorage(initialTokens: existingTokens)
+        let tokenStorage = InMemoryAuthTokenStorage(initialTokens: Self.mockTokens)
         let authenticatedClient = MockHTTPClient { _ in
             throw URLError(.notConnectedToInternet)
         }
@@ -91,6 +87,59 @@ struct AuthRepositoryTests {
         #expect(await authenticatedClient.receivedRequests.count == 1)
         #expect(await tokenStorage.tokens == nil)
         #expect(await tokenStorage.clearCallCount == 1)
+    }
+
+    @Test("Refresh session saves new authentication tokens")
+    func refreshSessionSavesNewTokens() async throws {
+        let publicClient = MockHTTPClient { request in
+            if let requestedPath = request.url?.path(),
+               requestedPath == "/api/v1/auth/refresh" {
+                let response = HTTPURLResponse(
+                    url: request.url!, statusCode: 200, httpVersion: nil, headerFields: nil
+                )!
+                return (Self.mockResponseData, response)
+            } else {
+                let response = HTTPURLResponse(
+                    url: request.url!, statusCode: 401, httpVersion: nil, headerFields: nil
+                )!
+                return (Self.mockErrorData, response)
+            }
+        }
+        let authenticatedClient = MockHTTPClient { _ in
+            Issue.record("Refresh should use public client, not authenticatedClient")
+            throw URLError(.cancelled)
+        }
+        let tokenStorage = InMemoryAuthTokenStorage(initialTokens: Self.mockTokens)
+        let sut = makeSUT(
+            publicClient: publicClient,
+            authenticatedClient: authenticatedClient,
+            tokenStorage: tokenStorage
+        )
+
+        let user = try #require(await sut.restoreSession())
+
+        #expect(user.name == "Alice")
+        #expect(user.email == "alice@learnly.test")
+
+        let requests = await publicClient.receivedRequests
+        #expect(requests.count == 1)
+
+        let request = try #require(requests.first)
+        #expect(request.url?.path() == "/api/v1/auth/refresh")
+        #expect(request.httpMethod == "POST")
+        #expect(request.value(forHTTPHeaderField: "Content-Type") == "application/json")
+
+        let body = try #require(request.httpBody)
+        let payload = try JSONDecoder().decode([String: String].self, from: body)
+        #expect(payload == ["refreshToken": Self.mockTokens.refreshToken])
+
+        let expectedTokens = AuthTokens(
+            accessToken: "access-123",
+            refreshToken: "refresh-456",
+            expiresAt: "2026-12-01T13:00:00Z"
+        )
+        let savedTokens = try #require(await tokenStorage.tokens)
+        #expect(savedTokens == expectedTokens)
     }
 }
 
@@ -108,7 +157,7 @@ private extension AuthRepositoryTests {
         return AuthRepository(apiClient: apiClient, authTokenStorage: tokenStorage)
     }
 
-    static let authResponseJSON = Data("""
+    static let mockResponseData = Data("""
     {
       "accessToken": "access-123",
       "tokenType": "bearer",
@@ -126,4 +175,8 @@ private extension AuthRepositoryTests {
       }
     }
     """.utf8)
+
+    static let mockErrorData = Data(#"{"error":true,"reason":"Invalid email or password."}"#.utf8)
+
+    static let mockTokens = AuthTokens(accessToken: "a", refreshToken: "r", expiresAt: "2026-12-01T12:00:00Z")
 }

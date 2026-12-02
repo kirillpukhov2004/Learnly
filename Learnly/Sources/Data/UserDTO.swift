@@ -36,7 +36,7 @@ extension UserDTO {
         return User(
             id: id,
             email: email,
-            displayName: displayName,
+            name: displayName,
             avatarURL: avatarUrl.flatMap(URL.init(string:)),
             isPasswordSet: hasPassword,
             isGitHubLinked: githubLinked,
