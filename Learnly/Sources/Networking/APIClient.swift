@@ -7,12 +7,12 @@
 
 import Foundation
 
-public enum APIConfiguration {
-    nonisolated(unsafe) static var baseURL = URL(string: "https://learnly-backend-ydxa.onrender.com/")!
-}
-
 public enum APIClientError: Error, Equatable {
     case server(statusCode: Int, reason: String)
+}
+
+enum APIConfiguration {
+    static let baseURL = URL(string: "https://learnly-backend-ydxa.onrender.com/")!
 }
 
 public final class APIClient: Sendable {
@@ -26,7 +26,11 @@ public final class APIClient: Sendable {
         return decoder
     }()
 
-    init(baseURL: URL, publicClient: any HTTPClient, authenticatedClient: any HTTPClient) {
+    init(
+        baseURL: URL = APIConfiguration.baseURL,
+        publicClient: any HTTPClient,
+        authenticatedClient: any HTTPClient
+    ) {
         self.baseURL = baseURL
         self.publicClient = publicClient
         self.authenticatedClient = authenticatedClient

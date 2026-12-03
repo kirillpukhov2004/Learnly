@@ -154,7 +154,7 @@ private extension AuthRepositoryTests {
             publicClient: publicClient,
             authenticatedClient: authenticatedClient
         )
-        return AuthRepository(apiClient: apiClient, authTokenStorage: tokenStorage)
+        return AuthRepository(apiClient: apiClient, tokenStorage: tokenStorage)
     }
 
     static let mockResponseData = Data("""
