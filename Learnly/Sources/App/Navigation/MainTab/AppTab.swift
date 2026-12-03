@@ -9,7 +9,9 @@ enum AppTab: CaseIterable, Hashable {
     case catalog
     case shorts
     case profile
+}
 
+extension AppTab {
     var title: String {
         switch self {
         case .catalog: "Catalog"
