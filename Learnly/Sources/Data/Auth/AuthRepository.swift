@@ -11,9 +11,9 @@ public final class AuthRepository: Sendable {
     private let apiClient: APIClient
     private let tokenStorage: any AuthTokenStorage
 
-    public init(apiClient: APIClient, authTokenStorage: any AuthTokenStorage) {
+    public init(apiClient: APIClient, tokenStorage: any AuthTokenStorage) {
         self.apiClient = apiClient
-        self.tokenStorage = authTokenStorage
+        self.tokenStorage = tokenStorage
     }
 
     public func restoreSession() async throws -> User? {
