@@ -23,6 +23,8 @@ struct LearnlyApp: App {
         let authSessionService = AuthSessionService(repository: authRepository)
         let courseRepository = MockCourseRepository()
 
+        Task { await authSessionService.invalidateSession() }
+
         return AppContainer(
             authSessionService: authSessionService,
             courseRepository: courseRepository,
@@ -61,7 +63,7 @@ extension LearnlyApp {
         guard (200..<300).contains(response.statusCode) else {
             let reason = (try? JSONDecoder().decode(APIErrorDTO.self, from: data))?.reason
             ?? HTTPURLResponse.localizedString(forStatusCode: response.statusCode)
-            throw APIClientError.server(statusCode: response.statusCode, reason: reason)
+            throw APIError.server(statusCode: response.statusCode, reason: reason)
         }
 
         let dto = try JSONDecoder().decode(AuthResponseDTO.self, from: data)

@@ -1,5 +1,5 @@
 //
-//  DTOs.swift
+//  AuthRequestDTOs.swift
 //  Learnly
 //
 //  Created by Kirill Pukhov on 01.12.2026.
@@ -29,13 +29,4 @@ public struct ForgotPasswordRequestDTO: Encodable, Sendable {
 public struct ResetPasswordRequestDTO: Encodable, Sendable {
     public let token: String
     public let newPassword: String
-}
-
-public struct AuthResponseDTO: Decodable, Sendable {
-    public let accessToken: String
-    public let tokenType: String
-    public let expiresIn: Int
-    public let expiresAt: String
-    public let refreshToken: String
-    public let user: UserDTO
 }

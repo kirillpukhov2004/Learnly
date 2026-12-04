@@ -10,10 +10,16 @@ import SwiftUI
 struct AuthGateView: View {
     @State private var presenter: AuthGatePresenter
 
+    private let makeAuthView: () -> AuthView
     private let makeMainTabView: () -> MainTabView
 
-    init(presenter: AuthGatePresenter, makeMainTabView: @escaping () -> MainTabView) {
+    init(
+        presenter: AuthGatePresenter,
+        makeAuthView: @escaping () -> AuthView,
+        makeMainTabView: @escaping () -> MainTabView
+    ) {
         self._presenter = State(initialValue: presenter)
+        self.makeAuthView = makeAuthView
         self.makeMainTabView = makeMainTabView
     }
 
@@ -23,7 +29,7 @@ struct AuthGateView: View {
             case .loading:
                 ProgressView()
             case .unauthenticated:
-                AuthView()
+                makeAuthView()
             case .authenticated:
                 makeMainTabView()
             }
