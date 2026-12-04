@@ -8,7 +8,7 @@
 import Foundation
 import Core
 
-final class CatalogInteractor: CatalogInteracting {
+final class CatalogInteractor: Sendable {
     private let repository: any CourseRepository
 
     init(repository: any CourseRepository) {

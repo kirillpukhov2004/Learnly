@@ -8,10 +8,10 @@
 import SwiftUI
 
 struct CatalogView: View {
-    @State private var presenter: any CatalogPresenting
+    @State private var presenter: CatalogPresenter
 
-    init(presenter: any CatalogPresenting) {
-        _presenter = State(initialValue: presenter)
+    init(presenter: CatalogPresenter) {
+        self._presenter = State(initialValue: presenter)
     }
 
     var body: some View {
@@ -55,6 +55,17 @@ struct CatalogView: View {
             }
         }
         .navigationTitle("Catalog")
+        .navigationDestination(for: CatalogRoute.self) {
+            destination(for: $0)
+        }
         .task { await presenter.loadIfNeeded() }
+    }
+
+    @ViewBuilder
+    func destination(for route: CatalogRoute) -> some View {
+        switch route {
+        case .courseDetails(let courseID):
+            CourseView(courseID: courseID)
+        }
     }
 }
