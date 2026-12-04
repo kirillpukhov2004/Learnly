@@ -27,7 +27,7 @@ extension Course {
     public struct Category: RawRepresentable, Hashable, Sendable {
         public let rawValue: String
 
-        public init?(rawValue: String) {
+        public init(rawValue: String) {
             self.rawValue = rawValue
         }
     }
