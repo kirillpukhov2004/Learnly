@@ -15,6 +15,9 @@ enum AuthGateAssembly {
         let presenter = AuthGatePresenter(interactor: interactor, router: router)
         return AuthGateView(
             presenter: presenter,
+            makeAuthView: {
+                AuthAssembly.build(authSessionService: container.authSessionService)
+            },
             makeMainTabView: {
                 MainTabAssembly.build(courseRepository: container.courseRepository)
             }

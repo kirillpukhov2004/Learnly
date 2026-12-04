@@ -7,10 +7,6 @@
 
 import Foundation
 
-public enum APIClientError: Error, Equatable {
-    case server(statusCode: Int, reason: String)
-}
-
 enum APIConfiguration {
     static let baseURL = URL(string: "https://learnly-backend-ydxa.onrender.com/")!
 }
@@ -52,7 +48,7 @@ public final class APIClient: Sendable {
 
         guard (200..<300).contains(response.statusCode) else {
             let apiError = try decoder.decode(APIErrorDTO.self, from: data)
-            throw APIClientError.server(statusCode: response.statusCode, reason: apiError.reason)
+            throw APIError.server(statusCode: response.statusCode, reason: apiError.reason)
         }
         return data
     }
