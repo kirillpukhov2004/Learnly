@@ -23,7 +23,7 @@ enum MainTabAssembly {
                 ShortsView()
             },
             makeProfileView: {
-                ProfileView()
+                ProfileAssembly.build(tabRouter: router)
             }
         )
     }
