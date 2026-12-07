@@ -34,7 +34,7 @@ public final class AuthRepository: Sendable {
     }
 
     public func logOut() async throws {
-        try? await apiClient.send(AuthEndpoint.logout)
+        try? await apiClient.data(AuthEndpoint.logout)
         try await clearLocalSession()
     }
 
@@ -43,7 +43,7 @@ public final class AuthRepository: Sendable {
     }
 
     private func authenticate(endpoint: AuthEndpoint) async throws -> User {
-        let response: AuthResponseDTO = try await apiClient.send(endpoint)
+        let response: AuthResponseDTO = try await apiClient.data(endpoint)
         let tokens = AuthTokens(
             accessToken: response.accessToken,
             refreshToken: response.refreshToken,

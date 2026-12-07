@@ -20,4 +20,13 @@ actor MockHTTPClient: HTTPClient {
         receivedRequests.append(request)
         return try await handler(request)
     }
+
+    func upload(
+        _ request: URLRequest,
+        from bodyData: Data,
+        onProgress: @escaping @Sendable (Learnly.UploadProgress) -> Void
+    ) async throws -> (Data, HTTPURLResponse) {
+        receivedRequests.append(request)
+        return try await handler(request)
+    }
 }

@@ -7,8 +7,31 @@
 
 import Foundation
 
+private final class UploadProgressDelegate: NSObject, URLSessionTaskDelegate, Sendable {
+    private let onProgress: @Sendable (UploadProgress) -> Void
+
+    init(onProgress: @escaping @Sendable (UploadProgress) -> Void) {
+        self.onProgress = onProgress
+    }
+
+    func urlSession(
+        _ session: URLSession,
+        task: URLSessionTask,
+        didSendBodyData bytesSent: Int64,
+        totalBytesSent: Int64,
+        totalBytesExpectedToSend: Int64
+    ) {
+        onProgress(UploadProgress(bytesSent: totalBytesSent, totalBytesExpected: totalBytesExpectedToSend))
+    }
+}
+
 public protocol HTTPClient: Sendable {
     func perform(_ request: URLRequest) async throws -> (Data, HTTPURLResponse)
+    func upload(
+        _ request: URLRequest,
+        from bodyData: Data,
+        onProgress: @escaping @Sendable (UploadProgress) -> Void
+    ) async throws -> (Data, HTTPURLResponse)
 }
 
 public final class URLSessionHTTPClient: HTTPClient {
@@ -20,6 +43,19 @@ public final class URLSessionHTTPClient: HTTPClient {
 
     public func perform(_ request: URLRequest) async throws -> (Data, HTTPURLResponse) {
         let (data, response) = try await session.data(for: request)
+        guard let httpResponse = response as? HTTPURLResponse else {
+            throw URLError(.badServerResponse)
+        }
+        return (data, httpResponse)
+    }
+
+    public func upload(
+        _ request: URLRequest,
+        from bodyData: Data,
+        onProgress: @escaping @Sendable (UploadProgress) -> Void
+    ) async throws -> (Data, HTTPURLResponse) {
+        let delegate = UploadProgressDelegate(onProgress: onProgress)
+        let (data, response) = try await session.upload(for: request, from: bodyData, delegate: delegate)
         guard let httpResponse = response as? HTTPURLResponse else {
             throw URLError(.badServerResponse)
         }
@@ -45,22 +81,51 @@ public actor AuthenticatedHTTPClient: HTTPClient {
     }
 
     public func perform(_ request: URLRequest) async throws -> (Data, HTTPURLResponse) {
-        guard let tokens = try await tokenStorage.load() else {
-            throw URLError(.userAuthenticationRequired)
+        try await executeWithAuth(request) { [decoratee] authenticatedRequest in
+            try await decoratee.perform(authenticatedRequest)
         }
+    }
+
+    public func upload(
+        _ request: URLRequest,
+        from bodyData: Data,
+        onProgress: @escaping @Sendable (UploadProgress) -> Void
+    ) async throws -> (Data, HTTPURLResponse) {
+        try await executeWithAuth(
+            request,
+            onRetry: {
+                onProgress(UploadProgress(bytesSent: 0, totalBytesExpected: Int64(bodyData.count)))
+            },
+            handler: { [decoratee] authenticatedRequest in
+                try await decoratee.upload(authenticatedRequest, from: bodyData, onProgress: onProgress)
+            }
+        )
+    }
+
+    private func executeWithAuth(
+        _ request: URLRequest,
+        onRetry: (() -> Void)? = nil,
+        handler: (URLRequest) async throws -> (Data, HTTPURLResponse)
+    ) async throws -> (Data, HTTPURLResponse) {
+        guard let tokens = try await tokenStorage.load() else { throw URLError(.userAuthenticationRequired) }
 
         var authenticatedRequest = request
-        authenticatedRequest.setValue("Bearer \(tokens.accessToken)", forHTTPHeaderField: "Authorization")
+        authenticateRequest(&authenticatedRequest, accessToken: tokens.accessToken)
 
-        let (data, response) = try await decoratee.perform(authenticatedRequest)
+        let (data, response) = try await handler(authenticatedRequest)
 
         if response.statusCode == 401 {
             let newTokens = try await refreshIfNeeded(failedTokens: tokens)
-            authenticatedRequest.setValue("Bearer \(newTokens.accessToken)", forHTTPHeaderField: "Authorization")
-            return try await decoratee.perform(authenticatedRequest)
+            authenticateRequest(&authenticatedRequest, accessToken: newTokens.accessToken)
+            onRetry?()
+            return try await handler(authenticatedRequest)
         }
 
         return (data, response)
+    }
+
+    private func authenticateRequest(_ request: inout URLRequest, accessToken: String) {
+        request.setValue("Bearer \(accessToken)", forHTTPHeaderField: "Authorization")
     }
 
     private func refreshIfNeeded(failedTokens: AuthTokens) async throws -> AuthTokens {
