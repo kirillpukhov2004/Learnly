@@ -7,29 +7,46 @@
 
 import Foundation
 
+// MARK: - Types
+
+public enum AuthNotice: Equatable, Sendable {
+    case accountDeleted
+}
+
 public enum AuthSessionState: Equatable, Sendable {
     case loading
     case unauthenticated
     case authenticated(User)
 }
 
+// MARK: - Protocol
+
 public protocol AuthSessionServicing: Sendable {
     func stateStream() async -> AsyncStream<AuthSessionState>
     func restoreSession() async
-    func signUp(email: String, password: String, name: String) async throws
+    func signUp(email: String, password: String, name: String?) async throws
     func logIn(email: String, password: String) async throws
     func logOut() async throws
+    func deleteAccount() async throws
+    func consumeNotice() async -> AuthNotice?
     func invalidateSession() async
 }
 
+// MARK: - AuthSessionService
+
 public final actor AuthSessionService: AuthSessionServicing {
-    private let repository: AuthRepository
+    private let repository: any AuthRepositoring
     private var state: AuthSessionState = .loading
+    private var pendingNotice: AuthNotice?
     private var continuations: [UUID: AsyncStream<AuthSessionState>.Continuation] = [:]
 
-    public init(repository: AuthRepository) {
+    // MARK: - Lifecycle
+
+    public init(repository: any AuthRepositoring) {
         self.repository = repository
     }
+
+    // MARK: - State Observation
 
     public func stateStream() async -> AsyncStream<AuthSessionState> {
         let id = UUID()
@@ -41,6 +58,8 @@ public final actor AuthSessionService: AuthSessionServicing {
             }
         }
     }
+
+    // MARK: - Authentication
 
     public func restoreSession() async {
         do {
@@ -55,7 +74,7 @@ public final actor AuthSessionService: AuthSessionServicing {
         }
     }
 
-    public func signUp(email: String, password: String, name: String) async throws {
+    public func signUp(email: String, password: String, name: String?) async throws {
         let user = try await repository.signUp(email: email, password: password, name: name)
         updateState(.authenticated(user))
     }
@@ -65,15 +84,30 @@ public final actor AuthSessionService: AuthSessionServicing {
         updateState(.authenticated(user))
     }
 
+    // MARK: - Account Management
+
     public func logOut() async throws {
         try await repository.logOut()
         updateState(.unauthenticated)
     }
 
-    public func invalidateSession() async {
-        try? await repository.clearLocalSession()
+    public func deleteAccount() async throws {
+        try await repository.deleteAccount()
+        pendingNotice = .accountDeleted
         updateState(.unauthenticated)
     }
+
+    public func consumeNotice() async -> AuthNotice? {
+        defer { pendingNotice = nil }
+        return pendingNotice
+    }
+
+    public func invalidateSession() async {
+        try? await repository.clearSession()
+        updateState(.unauthenticated)
+    }
+
+    // MARK: - Private Helpers
 
     private func updateState(_ newState: AuthSessionState) {
         guard state != newState else { return }

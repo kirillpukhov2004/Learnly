@@ -13,13 +13,18 @@ struct AuthView: View {
     @State private var ignoreNextBlur = false
     @FocusState private var focusedField: AuthField?
 
+    // MARK: - Lifecycle
+
     init(presenter: AuthPresenter) {
         self._presenter = State(initialValue: presenter)
     }
 
+    // MARK: - Body
+
     var body: some View {
         NavigationStack {
             Form {
+                noticeBannerSection
                 modePickerSection
                 credentialsSection
                 errorBannerSection
@@ -32,6 +37,10 @@ struct AuthView: View {
             .animation(.default, value: presenter.emailError)
             .animation(.default, value: presenter.passwordError)
             .animation(.default, value: presenter.submissionError)
+            .animation(.default, value: presenter.noticeMessage)
+            .task {
+                await presenter.loadNotice()
+            }
             .onChange(of: presenter.selectedAuthMode) {
                 if focusedField != nil {
                     ignoreNextBlur = true
@@ -53,6 +62,8 @@ struct AuthView: View {
     }
 }
 
+// MARK: - Sections
+
 private extension AuthView {
     var modePickerSection: some View {
         Section {
@@ -62,7 +73,6 @@ private extension AuthView {
                 }
             }
             .pickerStyle(.segmented)
-            .disabled(presenter.isLoading)
             .listRowInsets(EdgeInsets())
             .listRowBackground(Color.clear)
         } header: {
@@ -85,12 +95,91 @@ private extension AuthView {
             Text("Account")
         } footer: {
             if presenter.selectedAuthMode == .signup {
-                Text("Password must be at least \(AuthPresenter.minimumPasswordLength) characters.")
+                let minLen = AuthPresenter.minimumPasswordLength
+                let maxLen = AuthPresenter.maximumPasswordLength
+                Text("Password must be \(minLen)–\(maxLen) characters (\(presenter.password.count)/\(maxLen)).")
             }
         }
         .disabled(presenter.isLoading)
     }
 
+    @ViewBuilder
+    var noticeBannerSection: some View {
+        if let noticeMessage = presenter.noticeMessage {
+            Section {
+                HStack(spacing: 12) {
+                    Label(noticeMessage, systemImage: "checkmark.circle.fill")
+                        .font(.callout)
+                        .foregroundStyle(.green)
+
+                    Spacer()
+
+                    Button {
+                        presenter.dismissNotice()
+                    } label: {
+                        Image(systemName: "xmark")
+                            .foregroundStyle(.secondary)
+                    }
+                    .buttonStyle(.borderless)
+                    .accessibilityLabel("Dismiss")
+                }
+                .listRowBackground(Color.green.opacity(0.1))
+            }
+        }
+    }
+
+    @ViewBuilder
+    var errorBannerSection: some View {
+        if let submissionError = presenter.submissionError {
+            Section {
+                VStack(alignment: .leading, spacing: 8) {
+                    Label(submissionError, systemImage: "exclamationmark.triangle.fill")
+                        .font(.callout)
+                        .foregroundStyle(.red)
+
+                    if presenter.shouldOfferSwitchToLogin {
+                        Button("Log In with This Email") {
+                            presenter.switchToLoginWithCurrentEmail()
+                        }
+                        .font(.callout.weight(.semibold))
+                    }
+                }
+                .listRowBackground(Color.red.opacity(0.1))
+            }
+        }
+    }
+
+    var submitButtonSection: some View {
+        Section {
+            Button {
+                submitForm()
+            } label: {
+                HStack(spacing: 8) {
+                    if presenter.isLoading {
+                        ProgressView()
+                    }
+                    Text(
+                        presenter.isLoading
+                        ? presenter.selectedAuthMode.loadingButtonTitle
+                        : presenter.selectedAuthMode.submitButtonTitle
+                    )
+                    .fontWeight(.semibold)
+                }
+                .frame(maxWidth: .infinity)
+                .padding(.vertical, 4)
+            }
+            .buttonStyle(.borderedProminent)
+            .controlSize(.large)
+            .disabled(presenter.isSubmitDisabled)
+            .listRowInsets(EdgeInsets())
+            .listRowBackground(Color.clear)
+        }
+    }
+}
+
+// MARK: - Field Rows
+
+private extension AuthView {
     var nameFieldRow: some View {
         VStack(alignment: .leading, spacing: 6) {
             HStack(spacing: 12) {
@@ -99,7 +188,7 @@ private extension AuthView {
                     .frame(width: 20)
                     .accessibilityHidden(true)
 
-                TextField("Name", text: $presenter.name)
+                TextField("Name (optional)", text: $presenter.name)
                     .textContentType(.name)
                     .textInputAutocapitalization(.words)
                     .autocorrectionDisabled()
@@ -185,46 +274,11 @@ private extension AuthView {
             }
         }
     }
+}
 
-    @ViewBuilder
-    var errorBannerSection: some View {
-        if let submissionError = presenter.submissionError {
-            Section {
-                Label(submissionError, systemImage: "exclamationmark.triangle.fill")
-                    .font(.callout)
-                    .foregroundStyle(.red)
-                    .listRowBackground(Color.red.opacity(0.1))
-            }
-        }
-    }
+// MARK: - Helpers
 
-    var submitButtonSection: some View {
-        Section {
-            Button {
-                submitForm()
-            } label: {
-                HStack(spacing: 8) {
-                    if presenter.isLoading {
-                        ProgressView()
-                    }
-                    Text(
-                        presenter.isLoading
-                        ? presenter.selectedAuthMode.loadingButtonTitle
-                        : presenter.selectedAuthMode.submitButtonTitle
-                    )
-                    .fontWeight(.semibold)
-                }
-                .frame(maxWidth: .infinity)
-                .padding(.vertical, 4)
-            }
-            .buttonStyle(.borderedProminent)
-            .controlSize(.large)
-            .disabled(presenter.isLoading)
-            .listRowInsets(EdgeInsets())
-            .listRowBackground(Color.clear)
-        }
-    }
-
+private extension AuthView {
     func fieldErrorLabel(_ message: String) -> some View {
         Label(message, systemImage: "exclamationmark.circle.fill")
             .font(.caption)
