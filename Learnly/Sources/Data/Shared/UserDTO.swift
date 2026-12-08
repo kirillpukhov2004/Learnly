@@ -17,15 +17,17 @@ public struct UserDTO: Decodable, Sendable {
     public let createdAt: String?
 }
 
+// MARK: - Domain Mapping
+
 extension UserDTO {
-    func toDomain() throws -> User {
+    func toDomain(baseURL: URL = APIConfiguration.baseURL) throws -> User {
         guard let id = UUID(uuidString: id) else {
             throw DTOMappingError.invalidData(key: "id", value: id)
         }
 
         let parsedCreatedAt: Date?
         if let createdAt {
-            guard let date = Self.parseISO8601Date(createdAt) else {
+            guard let date = ISO8601DateParser.parse(createdAt) else {
                 throw DTOMappingError.invalidData(key: "createdAt", value: createdAt)
             }
             parsedCreatedAt = date
@@ -37,22 +39,10 @@ extension UserDTO {
             id: id,
             email: email,
             name: displayName,
-            avatarURL: avatarUrl.flatMap(URL.init(string:)),
+            avatarURL: APIURLResolver.resolve(avatarUrl, baseURL: baseURL),
             isPasswordSet: hasPassword,
             isGitHubLinked: githubLinked,
             createdAt: parsedCreatedAt
         )
-    }
-
-    private static func parseISO8601Date(_ string: String) -> Date? {
-        let withFractional = ISO8601DateFormatter()
-        withFractional.formatOptions = [.withInternetDateTime, .withFractionalSeconds]
-        if let date = withFractional.date(from: string) {
-            return date
-        }
-
-        let standard = ISO8601DateFormatter()
-        standard.formatOptions = [.withInternetDateTime]
-        return standard.date(from: string)
     }
 }

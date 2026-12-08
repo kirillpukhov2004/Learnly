@@ -8,5 +8,9 @@
 import Foundation
 
 public struct ChangeNameRequestDTO: Encodable, Sendable {
-    let displayName: String
+    public let displayName: String
+
+    public init(displayName: String) {
+        self.displayName = displayName
+    }
 }
