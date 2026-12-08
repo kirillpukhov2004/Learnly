@@ -7,57 +7,54 @@
 
 import Foundation
 
+// MARK: - Configuration
+
 enum APIConfiguration {
     static let baseURL = URL(string: "https://learnly-backend-ydxa.onrender.com/")!
 }
 
-public struct UploadProgress: Sendable, Equatable {
-    public let bytesSent: Int64
-    public let totalBytesExpected: Int64
+// MARK: - APIClientError
 
-    public var fractionCompleted: Double {
-        guard totalBytesExpected > 0 else { return 0 }
-        return min(max(Double(bytesSent) / Double(totalBytesExpected), 0), 1)
-    }
-}
+public enum APIClientError: LocalizedError, Equatable, Sendable {
+    case server(statusCode: Int, reason: String)
+    case decoding(String)
 
-public struct UploadTask<Response: Sendable>: Sendable {
-    public let progressStream: AsyncStream<UploadProgress>
-    private let task: Task<Response, any Error>
-
-    public init(
-        progress: AsyncStream<UploadProgress>,
-        task: Task<Response, any Error>
-    ) {
-        self.progressStream = progress
-        self.task = task
-    }
-
-    public var value: Response {
-        get async throws {
-            try await withTaskCancellationHandler {
-                try await task.value
-            } onCancel: {
-                task.cancel()
-            }
+    public var errorDescription: String? {
+        switch self {
+        case .server(let statusCode, let reason):
+            let trimmed = reason.trimmingCharacters(in: .whitespacesAndNewlines)
+            return "Server error (\(statusCode))." + (trimmed.isEmpty ? "" : " \(trimmed)")
+        case .decoding(let message):
+            let trimmed = message.trimmingCharacters(in: .whitespacesAndNewlines)
+            return trimmed.isEmpty ? "Failed to decode server response." : trimmed
         }
     }
-
-    public func cancel() {
-        task.cancel()
-    }
 }
 
-public final class APIClient: Sendable {
-    private let baseURL: URL
+// MARK: - APIClientProtocol
+
+public protocol APIClientProtocol: Sendable {
+    var baseURL: URL { get }
+    func data<Response: Decodable & Sendable>(_ endpoint: any Endpoint) async throws -> Response
+    func data(_ endpoint: any Endpoint) async throws
+    func upload<Response: Decodable & Sendable>(_ endpoint: any Endpoint) -> UploadTask<Response>
+    func upload(_ endpoint: any Endpoint) -> UploadTask<Void>
+}
+
+// MARK: - APIClient
+
+public final class APIClient: APIClientProtocol {
+    public let baseURL: URL
     private let publicClient: any HTTPClient
     private let authenticatedClient: any HTTPClient
 
     private let decoder: JSONDecoder = {
-        var decoder = JSONDecoder()
+        let decoder = JSONDecoder()
         decoder.dateDecodingStrategy = .iso8601
         return decoder
     }()
+
+    // MARK: - Lifecycle
 
     init(
         baseURL: URL = APIConfiguration.baseURL,
@@ -69,14 +66,16 @@ public final class APIClient: Sendable {
         self.authenticatedClient = authenticatedClient
     }
 
-    func data<Response: Decodable & Sendable>(
+    // MARK: - Data Requests
+
+    public func data<Response: Decodable & Sendable>(
         _ endpoint: any Endpoint
     ) async throws -> Response {
         let data = try await _data(endpoint)
-        return try decoder.decode(Response.self, from: data)
+        return try decode(Response.self, from: data)
     }
 
-    func data(_ endpoint: any Endpoint) async throws {
+    public func data(_ endpoint: any Endpoint) async throws {
         try await _data(endpoint)
     }
 
@@ -84,18 +83,20 @@ public final class APIClient: Sendable {
     private func _data(_ endpoint: any Endpoint) async throws -> Data {
         let request = try endpoint.asURLRequest(baseURL: baseURL)
         let client = endpoint.requiresAuth ? authenticatedClient : publicClient
-        let (data, response) = try await client.perform(request)
+        let (data, response) = try await client.data(request)
         let validatedData = try validate(data: data, response: response)
         return validatedData
     }
 
-    func upload<Response: Decodable & Sendable>(
+    // MARK: - Upload Requests
+
+    public func upload<Response: Decodable & Sendable>(
         _ endpoint: any Endpoint
     ) -> UploadTask<Response> {
-        _upload(endpoint) { [decoder] in try decoder.decode(Response.self, from: $0) }
+        _upload(endpoint) { [self] in try self.decode(Response.self, from: $0) }
     }
 
-    func upload(_ endpoint: any Endpoint) -> UploadTask<Void> {
+    public func upload(_ endpoint: any Endpoint) -> UploadTask<Void> {
         _upload(endpoint) { _ in () }
     }
 
@@ -129,11 +130,24 @@ public final class APIClient: Sendable {
         return UploadTask(progress: progressStream, task: task)
     }
 
+    // MARK: - Decoding & Validation
+
+    private func decode<Response: Decodable>(
+        _ type: Response.Type,
+        from data: Data
+    ) throws -> Response {
+        do {
+            return try decoder.decode(type, from: data)
+        } catch let error as DecodingError {
+            throw APIClientError.decoding(error.localizedDescription)
+        }
+    }
+
     private func validate(data: Data, response: HTTPURLResponse) throws -> Data {
         guard (200..<300).contains(response.statusCode) else {
             let reason = (try? decoder.decode(APIErrorDTO.self, from: data))?.reason
             ?? HTTPURLResponse.localizedString(forStatusCode: response.statusCode)
-            throw APIError.server(statusCode: response.statusCode, reason: reason)
+            throw APIClientError.server(statusCode: response.statusCode, reason: reason)
         }
         return data
     }

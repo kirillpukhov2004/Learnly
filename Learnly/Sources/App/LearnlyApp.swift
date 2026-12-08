@@ -51,17 +51,17 @@ extension LearnlyApp {
     ) async throws -> AuthTokens {
         let endpoint = AuthEndpoint.refresh(RefreshTokenRequestDTO(refreshToken: refreshToken))
         let request = try endpoint.asURLRequest(baseURL: baseURL)
-        let (data, response) = try await client.perform(request)
+        let (data, response) = try await client.data(request)
 
         if response.statusCode == 401 {
             onSessionExpired()
-            throw URLError(.userAuthenticationRequired)
+            throw HTTPClientError.authenticationRequired
         }
 
         guard (200..<300).contains(response.statusCode) else {
             let reason = (try? JSONDecoder().decode(APIErrorDTO.self, from: data))?.reason
             ?? HTTPURLResponse.localizedString(forStatusCode: response.statusCode)
-            throw APIError.server(statusCode: response.statusCode, reason: reason)
+            throw APIClientError.server(statusCode: response.statusCode, reason: reason)
         }
 
         let dto = try JSONDecoder().decode(AuthResponseDTO.self, from: data)

@@ -266,21 +266,13 @@ private extension AuthPresenter {
     }
 
     func userFacingErrorMessage(for error: any Error) -> String {
-        if let apiError = error as? APIError {
+        if let apiError = error as? APIClientError {
             switch apiError {
             case .server(_, let reason):
                 let trimmed = reason.trimmingCharacters(in: .whitespacesAndNewlines)
                 return trimmed.isEmpty ? "Something went wrong. Please try again." : trimmed
-            }
-        }
-        if let urlError = error as? URLError {
-            switch urlError.code {
-            case .notConnectedToInternet, .networkConnectionLost:
-                return "No internet connection. Check your network and try again."
-            case .timedOut:
-                return "The request timed out. Please try again."
-            default:
-                break
+            case .decoding:
+                return apiError.localizedDescription
             }
         }
         return error.localizedDescription

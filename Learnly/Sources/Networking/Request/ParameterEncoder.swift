@@ -7,11 +7,15 @@
 
 import Foundation
 
+// MARK: - ParameterEncoder
+
 public protocol ParameterEncoder: Sendable {
     associatedtype Parameters: Sendable
 
     func encode(_ parameters: Parameters, into request: inout URLRequest) throws
 }
+
+// MARK: - JSONParameterEncoder
 
 public struct JSONParameterEncoder: ParameterEncoder {
     public typealias Parameters = any Sendable & Encodable
@@ -30,6 +34,8 @@ public struct JSONParameterEncoder: ParameterEncoder {
         request.setValue("application/json", forHTTPHeaderField: "Content-Type")
     }
 }
+
+// MARK: - URLEncodedFormParameterEncoder
 
 public struct URLEncodedFormParameterEncoder: ParameterEncoder {
     public enum Destination: Sendable {
@@ -56,7 +62,7 @@ public struct URLEncodedFormParameterEncoder: ParameterEncoder {
         case .queryString:
             guard let url = request.url,
                   var components = URLComponents(url: url, resolvingAgainstBaseURL: false) else {
-                throw URLError(.badURL)
+                throw HTTPClientError.invalidURL
             }
             if let existing = components.percentEncodedQuery, !existing.isEmpty {
                 components.percentEncodedQuery = "\(existing)&\(encodedString)"
@@ -78,6 +84,8 @@ public struct URLEncodedFormParameterEncoder: ParameterEncoder {
         string.addingPercentEncoding(withAllowedCharacters: .rfc3986Unreserved) ?? string
     }
 }
+
+// MARK: - CharacterSet
 
 private extension CharacterSet {
     static let rfc3986Unreserved: CharacterSet = {

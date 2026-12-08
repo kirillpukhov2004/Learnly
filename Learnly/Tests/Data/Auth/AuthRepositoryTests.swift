@@ -25,7 +25,7 @@ struct AuthRepositoryTests {
         }
         let authenticatedClient = MockHTTPClient { _ in
             Issue.record("Signup should use public client, not authenticatedClient")
-            throw URLError(.cancelled)
+            throw CancellationError()
         }
         let tokenStorage = InMemoryAuthTokenStorage()
 
@@ -78,7 +78,7 @@ struct AuthRepositoryTests {
     func logoutClearsTokensWhenServerFails() async throws {
         let tokenStorage = InMemoryAuthTokenStorage(initialTokens: Self.mockTokens)
         let authenticatedClient = MockHTTPClient { _ in
-            throw URLError(.notConnectedToInternet)
+            throw HTTPClientError.noInternet
         }
         let sut = makeSUT(authenticatedClient: authenticatedClient, tokenStorage: tokenStorage)
 
@@ -107,7 +107,7 @@ struct AuthRepositoryTests {
         }
         let authenticatedClient = MockHTTPClient { _ in
             Issue.record("Refresh should use public client, not authenticatedClient")
-            throw URLError(.cancelled)
+            throw CancellationError()
         }
         let tokenStorage = InMemoryAuthTokenStorage(initialTokens: Self.mockTokens)
         let sut = makeSUT(
@@ -145,8 +145,8 @@ struct AuthRepositoryTests {
 
 private extension AuthRepositoryTests {
     func makeSUT(
-        publicClient: any HTTPClient = MockHTTPClient { _ in throw URLError(.badURL) },
-        authenticatedClient: any HTTPClient = MockHTTPClient { _ in throw URLError(.badURL) },
+        publicClient: any HTTPClient = MockHTTPClient { _ in throw HTTPClientError.invalidURL },
+        authenticatedClient: any HTTPClient = MockHTTPClient { _ in throw HTTPClientError.invalidURL },
         tokenStorage: any AuthTokenStorage = InMemoryAuthTokenStorage()
     ) -> AuthRepository {
         let apiClient = APIClient(
