@@ -9,8 +9,15 @@ import Foundation
 
 enum ProfileAssembly {
     @MainActor
-    static func build(tabRouter: MainTabRouter) -> ProfileView {
-        let interactor = ProfileInteractor()
+    static func build(
+        tabRouter: MainTabRouter,
+        profileRepository: any ProfileRepositoring,
+        authSessionService: any AuthSessionServicing
+    ) -> ProfileView {
+        let interactor = ProfileInteractor(
+            profileRepository: profileRepository,
+            authSessionService: authSessionService
+        )
         let router = ProfileRouter(tabRouter: tabRouter)
         let presenter = ProfilePresenter(interactor: interactor, router: router)
         return ProfileView(presenter: presenter)

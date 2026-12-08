@@ -2,6 +2,8 @@ import SwiftUI
 
 @main
 struct LearnlyApp: App {
+    // MARK: - Dependencies
+
     private let container: AppContainer = {
         let (sessionExpiredStream, sessionExpiredContinuation) = AsyncStream<Void>.makeStream()
 
@@ -22,13 +24,17 @@ struct LearnlyApp: App {
         let authRepository = AuthRepository(apiClient: apiClient, tokenStorage: tokenStorage)
         let authSessionService = AuthSessionService(repository: authRepository)
         let courseRepository = MockCourseRepository()
+        let profileRepository = ProfileRepository(apiClient: apiClient)
 
         return AppContainer(
             authSessionService: authSessionService,
             courseRepository: courseRepository,
+            profileRepository: profileRepository,
             sessionExpiredStream: sessionExpiredStream
         )
     }()
+
+    // MARK: - Scene
 
     var body: some Scene {
         WindowGroup {
@@ -41,6 +47,8 @@ struct LearnlyApp: App {
         }
     }
 }
+
+// MARK: - Token Refresh
 
 extension LearnlyApp {
     static func refreshTokens(

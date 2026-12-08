@@ -9,7 +9,11 @@ import Foundation
 
 enum MainTabAssembly {
     @MainActor
-    static func build(courseRepository: any CourseRepository) -> MainTabView {
+    static func build(
+        courseRepository: any CourseRepository,
+        profileRepository: any ProfileRepositoring,
+        authSessionService: any AuthSessionServicing
+    ) -> MainTabView {
         let router = MainTabRouter()
         return MainTabView(
             router: router,
@@ -23,7 +27,11 @@ enum MainTabAssembly {
                 ShortsView()
             },
             makeProfileView: {
-                ProfileAssembly.build(tabRouter: router)
+                ProfileAssembly.build(
+                    tabRouter: router,
+                    profileRepository: profileRepository,
+                    authSessionService: authSessionService
+                )
             }
         )
     }
