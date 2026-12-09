@@ -10,7 +10,7 @@ import Foundation
 enum CatalogAssembly {
     @MainActor
     static func build(
-        repository: any CourseRepository,
+        repository: any CourseRepositoring,
         navigationRouter: TabNavigationRouter
     ) -> CatalogView {
         let router = CatalogRouter(navigationRouter: navigationRouter)

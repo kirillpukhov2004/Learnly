@@ -5,11 +5,10 @@
 //  Created by Kirill Pukhov on 27.11.2026.
 //
 
-import Core
 import SwiftUI
 
 struct CourseView: View {
-    var courseID: Course.ID
+    var courseID: UUID
 
     var body: some View {
         ContentUnavailableView(

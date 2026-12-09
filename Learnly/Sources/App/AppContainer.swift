@@ -10,14 +10,14 @@ import Foundation
 @MainActor
 final class AppContainer {
     let authSessionService: any AuthSessionServicing
-    let courseRepository: any CourseRepository
+    let courseRepository: any CourseRepositoring
     let profileRepository: any ProfileRepositoring
 
     let sessionExpiredStream: AsyncStream<Void>
 
     init(
         authSessionService: any AuthSessionServicing,
-        courseRepository: any CourseRepository,
+        courseRepository: any CourseRepositoring,
         profileRepository: any ProfileRepositoring,
         sessionExpiredStream: AsyncStream<Void>
     ) {

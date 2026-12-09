@@ -10,7 +10,7 @@ import Foundation
 enum MainTabAssembly {
     @MainActor
     static func build(
-        courseRepository: any CourseRepository,
+        courseRepository: any CourseRepositoring,
         profileRepository: any ProfileRepositoring,
         authSessionService: any AuthSessionServicing
     ) -> MainTabView {

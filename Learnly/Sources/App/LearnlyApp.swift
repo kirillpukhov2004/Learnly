@@ -23,7 +23,7 @@ struct LearnlyApp: App {
         let apiClient = APIClient(publicClient: publicClient, authenticatedClient: authenticatedClient)
         let authRepository = AuthRepository(apiClient: apiClient, tokenStorage: tokenStorage)
         let authSessionService = AuthSessionService(repository: authRepository)
-        let courseRepository = MockCourseRepository()
+        let courseRepository = CourseRepository(apiClient: apiClient)
         let profileRepository = ProfileRepository(apiClient: apiClient)
 
         return AppContainer(

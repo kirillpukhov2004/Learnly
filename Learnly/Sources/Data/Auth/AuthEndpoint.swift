@@ -5,7 +5,6 @@
 //  Created by Kirill Pukhov on 01.12.2026.
 //
 
-import Core
 import Foundation
 
 public enum AuthEndpoint: Endpoint {

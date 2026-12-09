@@ -5,7 +5,6 @@
 //  Created by Kirill Pukhov on 27.11.2026.
 //
 
-import Core
 import Observation
 
 @MainActor
