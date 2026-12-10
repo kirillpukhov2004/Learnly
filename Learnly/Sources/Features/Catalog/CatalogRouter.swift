@@ -5,11 +5,10 @@
 //  Created by Kirill Pukhov on 27.11.2026.
 //
 
-import Core
 import SwiftUI
 
 enum CatalogRoute: Hashable, Sendable {
-    case courseDetails(Course.ID)
+    case courseDetails(UUID)
 }
 
 @MainActor
@@ -20,7 +19,7 @@ final class CatalogRouter {
         self.navigationRouter = navigationRouter
     }
 
-    func showCourseDetails(with id: Course.ID) {
+    func showCourseDetails(with id: UUID) {
         navigationRouter.path.append(CatalogRoute.courseDetails(id))
     }
 }

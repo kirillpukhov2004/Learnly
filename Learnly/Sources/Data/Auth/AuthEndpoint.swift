@@ -5,7 +5,6 @@
 //  Created by Kirill Pukhov on 01.12.2026.
 //
 
-import Core
 import Foundation
 
 public enum AuthEndpoint: Endpoint {
@@ -38,14 +37,14 @@ public enum AuthEndpoint: Endpoint {
         }
     }
 
-    public var parameters: Parameters? {
+    public var body: RequestBody? {
         switch self {
-        case .signup(let dto): dto
-        case .login(let dto): dto
-        case .refresh(let dto): dto
-        case .forgotPassword(let dto): dto
-        case .resetPassword(let dto): dto
-        case .logout, .deleteAccount: nil
+        case .signup(let dto): return .json(parameters: dto)
+        case .login(let dto): return .json(parameters: dto)
+        case .refresh(let dto): return .json(parameters: dto)
+        case .forgotPassword(let dto): return .json(parameters: dto)
+        case .resetPassword(let dto): return .json(parameters: dto)
+        case .logout, .deleteAccount: return nil
         }
     }
 

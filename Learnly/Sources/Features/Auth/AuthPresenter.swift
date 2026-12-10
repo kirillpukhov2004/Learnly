@@ -8,6 +8,8 @@
 import Foundation
 import Observation
 
+// MARK: - AuthMode
+
 enum AuthMode: String, CaseIterable, Hashable {
     case login
     case signup
@@ -60,56 +62,69 @@ extension AuthMode {
     }
 }
 
+// MARK: - AuthField
+
 enum AuthField: Hashable {
     case name
     case email
     case password
 }
 
+// MARK: - AuthPresenter
+
 @MainActor
 @Observable
 final class AuthPresenter {
+    // MARK: - Constants
+
     static let minimumPasswordLength = 8
+    static let maximumPasswordLength = 72
+    static let maximumNameLength = 50
     private static let emailPattern = #"^[A-Za-z0-9._%+-]+@([A-Za-z0-9-]+\.)+[A-Za-z]{2,64}$"#
+
+    // MARK: - Dependencies
 
     private let interactor: AuthInteractor
     private let router: AuthRouter
+
+    // MARK: - Form State
 
     var selectedAuthMode: AuthMode = .login {
         didSet {
             guard oldValue != selectedAuthMode else { return }
             hasAttemptedSubmit = false
             touchedFields.removeAll()
-            submissionError = nil
+            clearTransientFeedback()
         }
     }
 
     var name: String = "" {
         didSet {
-            if oldValue != name, submissionError != nil {
-                submissionError = nil
-            }
+            guard oldValue != name else { return }
+            clearTransientFeedback()
         }
     }
 
     var email: String = "" {
         didSet {
-            if oldValue != email, submissionError != nil {
-                submissionError = nil
-            }
+            guard oldValue != email else { return }
+            clearTransientFeedback()
         }
     }
 
     var password: String = "" {
         didSet {
-            if oldValue != password, submissionError != nil {
-                submissionError = nil
-            }
+            guard oldValue != password else { return }
+            clearTransientFeedback()
         }
     }
 
+    // MARK: - UI State
+
     private(set) var isLoading = false
     private(set) var submissionError: String?
+    private(set) var noticeMessage: String?
+    private(set) var shouldOfferSwitchToLogin = false
 
     private var touchedFields: Set<AuthField> = []
     private var hasAttemptedSubmit = false
@@ -117,10 +132,14 @@ final class AuthPresenter {
     @ObservationIgnored
     private var submitTask: Task<Void, Never>?
 
+    // MARK: - Lifecycle
+
     init(interactor: AuthInteractor, router: AuthRouter) {
         self.interactor = interactor
         self.router = router
     }
+
+    // MARK: - Validation State
 
     var nameError: String? {
         guard selectedAuthMode == .signup, shouldShowError(for: .name) else { return nil }
@@ -139,6 +158,30 @@ final class AuthPresenter {
 
     var isFormValid: Bool {
         firstInvalidField == nil
+    }
+
+    var isSubmitDisabled: Bool {
+        isLoading || !isFormValid
+    }
+
+    // MARK: - Actions
+
+    func loadNotice() async {
+        guard let notice = await interactor.consumeNotice() else { return }
+        switch notice {
+        case .accountDeleted:
+            noticeMessage = "Your account has been deleted."
+        }
+    }
+
+    func dismissNotice() {
+        noticeMessage = nil
+    }
+
+    func switchToLoginWithCurrentEmail() {
+        selectedAuthMode = .login
+        password = ""
+        clearTransientFeedback()
     }
 
     func didEndEditing(_ field: AuthField) {
@@ -162,7 +205,7 @@ final class AuthPresenter {
         guard !isLoading else { return nil }
 
         hasAttemptedSubmit = true
-        submissionError = nil
+        clearTransientFeedback()
 
         if let invalidField = firstInvalidField {
             return invalidField
@@ -171,33 +214,18 @@ final class AuthPresenter {
         let mode = selectedAuthMode
         let trimmedEmail = email.trimmingCharacters(in: .whitespacesAndNewlines)
         let trimmedName = name.trimmingCharacters(in: .whitespacesAndNewlines)
+        let optionalName = trimmedName.isEmpty ? nil : trimmedName
         let currentPassword = password
 
         isLoading = true
         submitTask?.cancel()
         submitTask = Task { [weak self] in
-            guard let self else { return }
-            defer {
-                self.submitTask = nil
-                self.isLoading = false
-            }
-
-            do {
-                switch mode {
-                case .login:
-                    try await self.interactor.login(email: trimmedEmail, password: currentPassword)
-                case .signup:
-                    try await self.interactor.signup(
-                        email: trimmedEmail,
-                        password: currentPassword,
-                        name: trimmedName
-                    )
-                }
-            } catch is CancellationError {
-                return
-            } catch {
-                self.submissionError = self.userFacingErrorMessage(for: error)
-            }
+            await self?.performSubmit(
+                mode: mode,
+                email: trimmedEmail,
+                password: currentPassword,
+                name: optionalName
+            )
         }
 
         return nil
@@ -209,7 +237,42 @@ final class AuthPresenter {
     }
 }
 
+// MARK: - Submission & Error Handling
+
 private extension AuthPresenter {
+    func performSubmit(
+        mode: AuthMode,
+        email: String,
+        password: String,
+        name: String?
+    ) async {
+        defer {
+            submitTask = nil
+            isLoading = false
+        }
+
+        do {
+            switch mode {
+            case .login:
+                try await interactor.login(email: email, password: password)
+            case .signup:
+                try await interactor.signup(email: email, password: password, name: name)
+            }
+        } catch is CancellationError {
+            return
+        } catch {
+            handleSubmissionError(error, mode: mode)
+        }
+    }
+
+    func clearTransientFeedback() {
+        submissionError = nil
+        shouldOfferSwitchToLogin = false
+        noticeMessage = nil
+    }
+
+    // MARK: - Validation
+
     var firstInvalidField: AuthField? {
         if selectedAuthMode == .signup, validateName() != nil {
             return .name
@@ -229,7 +292,11 @@ private extension AuthPresenter {
 
     func validateName() -> String? {
         let trimmed = name.trimmingCharacters(in: .whitespacesAndNewlines)
-        return trimmed.isEmpty ? "Please enter your name." : nil
+        guard !trimmed.isEmpty else { return nil }
+        if trimmed.count > Self.maximumNameLength {
+            return "Name must be \(Self.maximumNameLength) characters or fewer."
+        }
+        return nil
     }
 
     func validateEmail() -> String? {
@@ -259,30 +326,38 @@ private extension AuthPresenter {
                 ? "Please enter a password."
                 : "Please enter your password."
         }
-        if selectedAuthMode == .signup, password.count < Self.minimumPasswordLength {
-            return "Password must be at least \(Self.minimumPasswordLength) characters."
+        if selectedAuthMode == .signup,
+           !(Self.minimumPasswordLength...Self.maximumPasswordLength).contains(password.count) {
+            return "Password must be \(Self.minimumPasswordLength)–\(Self.maximumPasswordLength) characters."
         }
         return nil
     }
 
-    func userFacingErrorMessage(for error: any Error) -> String {
-        if let apiError = error as? APIError {
+    func handleSubmissionError(_ error: any Error, mode: AuthMode) {
+        if let apiError = error as? APIClientError {
             switch apiError {
-            case .server(_, let reason):
+            case .server(let statusCode, let reason):
                 let trimmed = reason.trimmingCharacters(in: .whitespacesAndNewlines)
-                return trimmed.isEmpty ? "Something went wrong. Please try again." : trimmed
+                switch (statusCode, mode) {
+                case (401, .login):
+                    submissionError = "Incorrect email or password."
+                case (409, .signup):
+                    submissionError = "An account with this email already exists."
+                    shouldOfferSwitchToLogin = true
+                case (400, _):
+                    submissionError = trimmed.isEmpty
+                        ? "Please check the entered information and try again."
+                        : trimmed
+                default:
+                    submissionError = trimmed.isEmpty
+                        ? "Something went wrong. Please try again."
+                        : trimmed
+                }
+            case .decoding:
+                submissionError = apiError.localizedDescription
             }
+            return
         }
-        if let urlError = error as? URLError {
-            switch urlError.code {
-            case .notConnectedToInternet, .networkConnectionLost:
-                return "No internet connection. Check your network and try again."
-            case .timedOut:
-                return "The request timed out. Please try again."
-            default:
-                break
-            }
-        }
-        return error.localizedDescription
+        submissionError = error.localizedDescription
     }
 }

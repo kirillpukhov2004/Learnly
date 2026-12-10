@@ -5,12 +5,12 @@
 //  Created by Kirill Pukhov on 27.11.2026.
 //
 
+import Foundation
 import Observation
-import Core
 
 enum CatalogState: Equatable {
     case loading
-    case loaded([Course])
+    case loaded([CourseSummary])
     case empty
     case error(String)
 }
@@ -23,6 +23,8 @@ final class CatalogPresenter {
 
     private(set) var state: CatalogState = .loading
 
+    private var hasMoreCourseSummaries: Bool = true
+
     init(interactor: CatalogInteractor, router: CatalogRouter) {
         self.interactor = interactor
         self.router = router
@@ -31,22 +33,15 @@ final class CatalogPresenter {
     func loadIfNeeded() async {
       guard case .loading = state else { return }
 
-      await fetchCourses()
+      await reload()
     }
 
     func reload() async {
         state = .loading
-        await fetchCourses()
-    }
-
-    func refresh() async {
-        await fetchCourses()
-    }
-
-    private func fetchCourses() async {
         do {
-            let courses = try await interactor.loadCourses()
-            state = courses.isEmpty ? .empty : .loaded(courses)
+            let (courseSummaries, hasMore) = try await interactor.loadCourseSummaries(category: nil, search: nil)
+            state = courseSummaries.isEmpty ? .empty : .loaded(courseSummaries)
+            hasMoreCourseSummaries = hasMore
         } catch is CancellationError {
             return
         } catch {
@@ -54,7 +49,19 @@ final class CatalogPresenter {
         }
     }
 
-    func didSelectCourse(with id: Course.ID) {
+    func refresh() async {
+        do {
+            let (courseSummaries, hasMore) = try await interactor.reloadCourseSummaries()
+            state = courseSummaries.isEmpty ? .empty : .loaded(courseSummaries)
+            hasMoreCourseSummaries = hasMore
+        } catch is CancellationError {
+            return
+        } catch {
+            state = .error(error.localizedDescription)
+        }
+    }
+
+    func didSelectCourse(with id: UUID) {
         router.showCourseDetails(with: id)
     }
 }
