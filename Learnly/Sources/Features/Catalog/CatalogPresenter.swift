@@ -8,14 +8,22 @@
 import Observation
 import Core
 
+enum CatalogState: Equatable {
+    case loading
+    case loaded([Course])
+    case empty
+    case error(String)
+}
+
+@MainActor
 @Observable
-final class CatalogPresenter: CatalogPresenting {
-    private let interactor: any CatalogInteracting
-    private let router: any CatalogRouting
+final class CatalogPresenter {
+    private let interactor: CatalogInteractor
+    private let router: CatalogRouter
 
     private(set) var state: CatalogState = .loading
 
-    init(interactor: any CatalogInteracting, router: any CatalogRouting) {
+    init(interactor: CatalogInteractor, router: CatalogRouter) {
         self.interactor = interactor
         self.router = router
     }
@@ -47,6 +55,6 @@ final class CatalogPresenter: CatalogPresenting {
     }
 
     func didSelectCourse(with id: Course.ID) {
-        router.openCourse(with: id)
+        router.showCourseDetails(with: id)
     }
 }

@@ -1,5 +1,5 @@
 //
-//  CatalogBuilder.swift
+//  CatalogAssembly.swift
 //  Learnly
 //
 //  Created by Kirill Pukhov on 27.11.2026.
@@ -7,9 +7,13 @@
 
 import Foundation
 
-class CatalogBuilder: CatalogBuilding {
-    func build(appRouter: AppRouter, repository: any CourseRepository) -> CatalogView {
-        let router = CatalogRouter(appRouter: appRouter)
+enum CatalogAssembly {
+    @MainActor
+    static func build(
+        repository: any CourseRepository,
+        navigationRouter: TabNavigationRouter
+    ) -> CatalogView {
+        let router = CatalogRouter(navigationRouter: navigationRouter)
         let interactor = CatalogInteractor(repository: repository)
         let presenter = CatalogPresenter(interactor: interactor, router: router)
         return CatalogView(presenter: presenter)

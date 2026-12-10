@@ -1,0 +1,30 @@
+//
+//  AppTabAssembly.swift
+//  Learnly
+//
+//  Created by Kirill Pukhov on 02.12.2026.
+//
+
+import Foundation
+
+enum MainTabAssembly {
+    @MainActor
+    static func build(courseRepository: any CourseRepository) -> MainTabView {
+        let router = MainTabRouter()
+        return MainTabView(
+            router: router,
+            makeCatalogView: {
+                CatalogAssembly.build(
+                    repository: courseRepository,
+                    navigationRouter: router.catalogNavigationRouter
+                )
+            },
+            makeShortsView: {
+                ShortsView()
+            },
+            makeProfileView: {
+                ProfileView()
+            }
+        )
+    }
+}
