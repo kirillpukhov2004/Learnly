@@ -19,7 +19,11 @@ enum AuthGateAssembly {
                 AuthAssembly.build(authSessionService: container.authSessionService)
             },
             makeMainTabView: {
-                MainTabAssembly.build(courseRepository: container.courseRepository)
+                MainTabAssembly.build(
+                    courseRepository: container.courseRepository,
+                    profileRepository: container.profileRepository,
+                    authSessionService: container.authSessionService
+                )
             }
         )
     }

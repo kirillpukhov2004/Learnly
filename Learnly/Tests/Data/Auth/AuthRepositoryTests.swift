@@ -25,7 +25,7 @@ struct AuthRepositoryTests {
         }
         let authenticatedClient = MockHTTPClient { _ in
             Issue.record("Signup should use public client, not authenticatedClient")
-            throw URLError(.cancelled)
+            throw CancellationError()
         }
         let tokenStorage = InMemoryAuthTokenStorage()
 
@@ -78,7 +78,7 @@ struct AuthRepositoryTests {
     func logoutClearsTokensWhenServerFails() async throws {
         let tokenStorage = InMemoryAuthTokenStorage(initialTokens: Self.mockTokens)
         let authenticatedClient = MockHTTPClient { _ in
-            throw URLError(.notConnectedToInternet)
+            throw HTTPClientError.noInternet
         }
         let sut = makeSUT(authenticatedClient: authenticatedClient, tokenStorage: tokenStorage)
 
@@ -107,7 +107,7 @@ struct AuthRepositoryTests {
         }
         let authenticatedClient = MockHTTPClient { _ in
             Issue.record("Refresh should use public client, not authenticatedClient")
-            throw URLError(.cancelled)
+            throw CancellationError()
         }
         let tokenStorage = InMemoryAuthTokenStorage(initialTokens: Self.mockTokens)
         let sut = makeSUT(
@@ -141,12 +141,67 @@ struct AuthRepositoryTests {
         let savedTokens = try #require(await tokenStorage.tokens)
         #expect(savedTokens == expectedTokens)
     }
+
+    @Test("Signup with empty name omits displayName from request body")
+    func signupWithEmptyNameOmitsDisplayName() async throws {
+        let publicClient = MockHTTPClient { request in
+            let response = HTTPURLResponse(
+                url: request.url!, statusCode: 201, httpVersion: nil, headerFields: nil
+            )!
+            return (Self.mockResponseData, response)
+        }
+        let tokenStorage = InMemoryAuthTokenStorage()
+        let sut = makeSUT(publicClient: publicClient, tokenStorage: tokenStorage)
+
+        _ = try await sut.signUp(email: "alice@learnly.test", password: "password123", name: "   ")
+
+        let request = try #require(await publicClient.receivedRequests.first)
+        let body = try #require(request.httpBody)
+        let payload = try JSONDecoder().decode([String: String].self, from: body)
+        #expect(payload["displayName"] == nil)
+        #expect(payload["email"] == "alice@learnly.test")
+    }
+
+    @Test("Delete account sends authenticated DELETE and clears local tokens")
+    func deleteAccountClearsLocalTokensOnSuccess() async throws {
+        let tokenStorage = InMemoryAuthTokenStorage(initialTokens: Self.mockTokens)
+        let authenticatedClient = MockHTTPClient { request in
+            let response = HTTPURLResponse(
+                url: request.url!, statusCode: 204, httpVersion: nil, headerFields: nil
+            )!
+            return (Data(), response)
+        }
+        let sut = makeSUT(authenticatedClient: authenticatedClient, tokenStorage: tokenStorage)
+
+        try await sut.deleteAccount()
+
+        let request = try #require(await authenticatedClient.receivedRequests.first)
+        #expect(request.url?.path() == "/api/v1/auth/account")
+        #expect(request.httpMethod == "DELETE")
+        #expect(await tokenStorage.tokens == nil)
+        #expect(await tokenStorage.clearCallCount == 1)
+    }
+
+    @Test("Delete account failure preserves local tokens and throws")
+    func deleteAccountFailurePreservesLocalTokens() async throws {
+        let tokenStorage = InMemoryAuthTokenStorage(initialTokens: Self.mockTokens)
+        let authenticatedClient = MockHTTPClient { _ in
+            throw HTTPClientError.noInternet
+        }
+        let sut = makeSUT(authenticatedClient: authenticatedClient, tokenStorage: tokenStorage)
+
+        await #expect(throws: HTTPClientError.noInternet) {
+            try await sut.deleteAccount()
+        }
+        #expect(await tokenStorage.tokens == Self.mockTokens)
+        #expect(await tokenStorage.clearCallCount == 0)
+    }
 }
 
 private extension AuthRepositoryTests {
     func makeSUT(
-        publicClient: any HTTPClient = MockHTTPClient { _ in throw URLError(.badURL) },
-        authenticatedClient: any HTTPClient = MockHTTPClient { _ in throw URLError(.badURL) },
+        publicClient: any HTTPClient = MockHTTPClient { _ in throw HTTPClientError.invalidURL },
+        authenticatedClient: any HTTPClient = MockHTTPClient { _ in throw HTTPClientError.invalidURL },
         tokenStorage: any AuthTokenStorage = InMemoryAuthTokenStorage()
     ) -> AuthRepository {
         let apiClient = APIClient(
