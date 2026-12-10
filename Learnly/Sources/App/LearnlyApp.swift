@@ -23,8 +23,6 @@ struct LearnlyApp: App {
         let authSessionService = AuthSessionService(repository: authRepository)
         let courseRepository = MockCourseRepository()
 
-        Task { await authSessionService.invalidateSession() }
-
         return AppContainer(
             authSessionService: authSessionService,
             courseRepository: courseRepository,

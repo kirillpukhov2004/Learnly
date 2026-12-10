@@ -66,8 +66,8 @@ public final actor AuthSessionService: AuthSessionServicing {
     }
 
     public func logOut() async throws {
-        defer { updateState(.unauthenticated) }
         try await repository.logOut()
+        updateState(.unauthenticated)
     }
 
     public func invalidateSession() async {
