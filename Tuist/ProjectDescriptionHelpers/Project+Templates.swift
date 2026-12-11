@@ -137,6 +137,7 @@ public extension Project {
             sources: ["Tests/**"],
             dependencies: [
                 .target(name: name),
+                .target(name: "\(name)Interface"),
                 .target(name: "\(name)Testing"),
             ] + testingDependencies
         )

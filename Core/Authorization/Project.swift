@@ -10,8 +10,15 @@ import ProjectDescriptionHelpers
 
 let project = Project.coreService(
     name: "Authorization",
+    interfaceDependencies: [
+        .core("CoreModels")
+    ],
     dependencies: [
         .core("CoreModels"),
         .coreInterface("Networking")
+    ],
+    testingDependencies: [
+        .coreInterface("Networking"),
+        .coreTesting("Networking")
     ]
 )
