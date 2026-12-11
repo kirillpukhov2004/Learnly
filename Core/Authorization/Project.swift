@@ -8,4 +8,10 @@
 import ProjectDescription
 import ProjectDescriptionHelpers
 
-let project = Project.coreService(name: "Authorization")
+let project = Project.coreService(
+    name: "Authorization",
+    dependencies: [
+        .core("CoreModels"),
+        .coreInterface("Networking")
+    ]
+)

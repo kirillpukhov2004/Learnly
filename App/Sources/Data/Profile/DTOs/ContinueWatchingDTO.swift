@@ -24,7 +24,7 @@ public struct ContinueWatchingDTO: Decodable, Sendable {
 // MARK: - Domain Mapping
 
 extension ContinueWatchingDTO {
-    func toDomain(baseURL: URL = APIConfiguration.baseURL) throws -> ContinueWatching {
+    func toDomain(baseURL: URL) throws -> ContinueWatching {
         guard let lessonUUID = UUID(uuidString: lessonId) else {
             throw DTOMappingError.invalidData(key: "lessonId", value: lessonId)
         }

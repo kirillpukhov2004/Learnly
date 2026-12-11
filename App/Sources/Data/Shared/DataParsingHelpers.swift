@@ -26,7 +26,7 @@ enum ISO8601DateParser {
 // MARK: - APIURLResolver
 
 enum APIURLResolver {
-    static func resolve(_ value: String?, baseURL: URL = APIConfiguration.baseURL) -> URL? {
+    static func resolve(_ value: String?, baseURL: URL) -> URL? {
         guard let trimmed = value?.trimmingCharacters(in: .whitespacesAndNewlines),
               !trimmed.isEmpty else {
             return nil

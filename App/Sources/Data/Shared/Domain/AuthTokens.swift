@@ -7,8 +7,3 @@
 
 import Foundation
 
-public struct AuthTokens: Equatable, Codable, Sendable {
-    public var accessToken: String
-    public var refreshToken: String
-    public var expiresAt: String
-}
