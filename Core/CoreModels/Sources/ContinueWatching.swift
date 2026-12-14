@@ -8,8 +8,6 @@
 import Foundation
 
 public struct ContinueWatching: Identifiable, Hashable, Sendable {
-    // MARK: - Properties
-
     public var id: UUID { lessonID }
 
     public let lessonID: UUID
@@ -24,15 +22,11 @@ public struct ContinueWatching: Identifiable, Hashable, Sendable {
     public let isCompleted: Bool
     public let updatedAt: Date?
 
-    // MARK: - Computed Properties
-
     public var progress: Double {
         if isCompleted { return 1 }
         guard durationSeconds > 0 else { return 0 }
         return min(max(Double(positionSeconds) / Double(durationSeconds), 0), 1)
     }
-
-    // MARK: - Lifecycle
 
     public init(
         lessonID: UUID,

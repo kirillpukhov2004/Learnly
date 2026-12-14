@@ -6,8 +6,7 @@
 //
 
 import SwiftUI
-
-// MARK: - ContinueWatchingSectionView
+import CoreModels
 
 struct ContinueWatchingSectionView: View {
     let items: [ContinueWatching]
@@ -42,8 +41,6 @@ struct ContinueWatchingSectionView: View {
         .frame(maxWidth: .infinity, alignment: .leading)
     }
 
-    // MARK: - Subviews
-
     private var emptyStateCard: some View {
         VStack(spacing: 12) {
             Image(systemName: "play.rectangle.on.rectangle")
@@ -64,8 +61,6 @@ struct ContinueWatchingSectionView: View {
         .background(Color(.secondarySystemGroupedBackground), in: RoundedRectangle(cornerRadius: 16))
     }
 }
-
-// MARK: - ContinueWatchingCard
 
 private struct ContinueWatchingCard: View {
     let item: ContinueWatching
@@ -96,8 +91,6 @@ private struct ContinueWatchingCard: View {
         .frame(width: 248)
         .background(Color(.secondarySystemGroupedBackground), in: RoundedRectangle(cornerRadius: 16))
     }
-
-    // MARK: - Subviews
 
     private var coverImage: some View {
         ZStack(alignment: .topTrailing) {
@@ -157,8 +150,6 @@ private struct ContinueWatchingCard: View {
                 .background(.black.opacity(0.65), in: Capsule())
         }
     }
-
-    // MARK: - Helpers
 
     private func formattedTime(_ seconds: Int) -> String {
         let clamped = max(0, seconds)

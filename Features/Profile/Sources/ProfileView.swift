@@ -23,10 +23,7 @@ struct ProfileView: View {
     var body: some View {
         ZStack {
             contentView
-                .navigationTitle(AppTab.profile.title)
-                .navigationDestination(for: ProfileRoute.self) { route in
-                    destination(for: route)
-                }
+                .navigationTitle("Profile")
                 .task { await presenter.loadIfNeeded() }
 
             if presenter.isDeletingAccount {
@@ -219,17 +216,9 @@ private extension ProfileView {
     }
 }
 
-// MARK: - Navigation & Media Helpers
+// MARK: - Media Helpers
 
 private extension ProfileView {
-    @ViewBuilder
-    func destination(for route: ProfileRoute) -> some View {
-        switch route {
-        case .lessonPlayer(let item):
-            LessonPlayerView(item: item)
-        }
-    }
-
     func handleSelectedPhoto(_ item: PhotosPickerItem?) {
         guard let item else { return }
         selectedPhotoItem = nil

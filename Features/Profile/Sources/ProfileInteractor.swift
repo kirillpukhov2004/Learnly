@@ -6,25 +6,25 @@
 //
 
 import Foundation
+import CoreModels
+import NetworkingInterface
+import ProfileInterface
+import AuthenticationInterface
 
 final class ProfileInteractor: Sendable {
-    private let profileRepository: any ProfileRepositoring
-    private let authSessionService: any AuthSessionServicing
-    private let avatarImageProcessor: any AvatarImageProcessing
-
-    // MARK: - Lifecycle
+    private let profileRepository: any ProfileRepository
+    private let authSessionService: any AuthSessionService
+    private let avatarImageProcessor: any AvatarImageProcessor
 
     init(
-        profileRepository: any ProfileRepositoring,
-        authSessionService: any AuthSessionServicing,
-        avatarImageProcessor: any AvatarImageProcessing = AvatarImageProcessor()
+        profileRepository: any ProfileRepository,
+        authSessionService: any AuthSessionService,
+        avatarImageProcessor: any AvatarImageProcessor
     ) {
         self.profileRepository = profileRepository
         self.authSessionService = authSessionService
         self.avatarImageProcessor = avatarImageProcessor
     }
-
-    // MARK: - Profile Data
 
     func loadProfileData() async throws -> (User, [ContinueWatching]) {
         async let user = profileRepository.fetchProfile()
@@ -35,8 +35,6 @@ final class ProfileInteractor: Sendable {
     func updateName(_ name: String) async throws -> User {
         try await profileRepository.updateName(name)
     }
-
-    // MARK: - Avatar
 
     func prepareAndUploadAvatar(rawData: Data) async throws -> UploadTask<User> {
         let processor = avatarImageProcessor

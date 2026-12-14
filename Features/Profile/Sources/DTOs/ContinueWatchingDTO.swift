@@ -6,6 +6,7 @@
 //
 
 import Foundation
+import CoreModels
 
 public struct ContinueWatchingDTO: Decodable, Sendable {
     public let lessonId: String

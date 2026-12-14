@@ -37,7 +37,9 @@ let project = Project(
             sources: ["Sources/**"],
             scripts: [swiftLintScript],
             dependencies: [
-                .feature("Auth")
+                .feature("Auth"),
+                .feature("Profile"),
+                .featureInterface("Profile")
             ],
             settings: targetSettings
         )

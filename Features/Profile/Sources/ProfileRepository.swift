@@ -6,29 +6,16 @@
 //
 
 import Foundation
+import CoreModels
+import ProfileInterface
+import NetworkingInterface
 
-// MARK: - Protocol
+public final class LiveProfileRepository: ProfileRepository {
+    private let apiClient: any APIClient
 
-public protocol ProfileRepositoring: Sendable {
-    func fetchProfile() async throws -> User
-    func fetchContinueWatching() async throws -> [ContinueWatching]
-    func updateName(_ name: String) async throws -> User
-    func uploadAvatar(data: Data, filename: String, mimeType: String) -> UploadTask<User>
-    func deleteAvatar() async throws -> User
-}
-
-// MARK: - ProfileRepository
-
-public final class ProfileRepository: ProfileRepositoring {
-    private let apiClient: any APIClientProtocol
-
-    // MARK: - Lifecycle
-
-    public init(apiClient: any APIClientProtocol) {
+    public init(apiClient: any APIClient) {
         self.apiClient = apiClient
     }
-
-    // MARK: - Profile
 
     public func fetchProfile() async throws -> User {
         let dto: UserDTO = try await apiClient.data(ProfileEndpoint.profile)

@@ -9,8 +9,8 @@ import Foundation
 
 // MARK: - ISO8601DateParser
 
-enum ISO8601DateParser {
-    static func parse(_ string: String) -> Date? {
+public enum ISO8601DateParser {
+    public static func parse(_ string: String) -> Date? {
         let withFractional = ISO8601DateFormatter()
         withFractional.formatOptions = [.withInternetDateTime, .withFractionalSeconds]
         if let date = withFractional.date(from: string) {
@@ -25,8 +25,8 @@ enum ISO8601DateParser {
 
 // MARK: - APIURLResolver
 
-enum APIURLResolver {
-    static func resolve(_ value: String?, baseURL: URL) -> URL? {
+public enum APIURLResolver {
+    public static func resolve(_ value: String?, baseURL: URL) -> URL? {
         guard let trimmed = value?.trimmingCharacters(in: .whitespacesAndNewlines),
               !trimmed.isEmpty else {
             return nil

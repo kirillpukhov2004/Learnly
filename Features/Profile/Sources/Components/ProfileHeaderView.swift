@@ -6,6 +6,7 @@
 //
 
 import SwiftUI
+import CoreModels
 
 struct ProfileHeaderView: View {
     let user: User

@@ -6,44 +6,15 @@
 //
 
 import UIKit
+import ProfileInterface
 
-// MARK: - Error
-
-public enum AvatarImageProcessingError: LocalizedError, Equatable, Sendable {
-    case invalidImage
-    case exceedsSizeLimit
-
-    public var errorDescription: String? {
-        switch self {
-        case .invalidImage:
-            return "Selected image could not be read."
-        case .exceedsSizeLimit:
-            return "Only JPEG and PNG images up to 2 MB are supported."
-        }
-    }
-}
-
-// MARK: - Protocol
-
-public protocol AvatarImageProcessing: Sendable {
-    func prepareJPEGData(from rawData: Data) throws -> Data
-}
-
-// MARK: - AvatarImageProcessor
-
-public struct AvatarImageProcessor: AvatarImageProcessing {
-    // MARK: - Constants
-
+public struct LiveAvatarImageProcessor: AvatarImageProcessor {
     public static let maxDimension: CGFloat = 1024
     public static let maxFileSizeBytes: Int = 2_000_000
     private static let compressionQualities: [CGFloat] = [0.85, 0.75, 0.65, 0.55, 0.45, 0.35, 0.25]
     private static let fallbackDimensions: [CGFloat] = [maxDimension, 768, 512]
 
-    // MARK: - Lifecycle
-
     public init() {}
-
-    // MARK: - AvatarImageProcessing
 
     public func prepareJPEGData(from rawData: Data) throws -> Data {
         guard let image = UIImage(data: rawData) else {
@@ -56,14 +27,14 @@ public struct AvatarImageProcessor: AvatarImageProcessing {
             throw AvatarImageProcessingError.invalidImage
         }
 
-        for dimensionLimit in Self.fallbackDimensions {
-            let resized = Self.renderNormalizedImage(
+        for dimensionLimit in LiveAvatarImageProcessor.fallbackDimensions {
+            let resized = LiveAvatarImageProcessor.renderNormalizedImage(
                 image,
                 pixelWidth: pixelWidth,
                 pixelHeight: pixelHeight,
                 maxDimension: dimensionLimit
             )
-            if let jpegData = Self.compressedJPEGData(for: resized) {
+            if let jpegData = LiveAvatarImageProcessor.compressedJPEGData(for: resized) {
                 return jpegData
             }
         }
@@ -72,9 +43,7 @@ public struct AvatarImageProcessor: AvatarImageProcessing {
     }
 }
 
-// MARK: - Image Rendering & Compression
-
-private extension AvatarImageProcessor {
+private extension LiveAvatarImageProcessor {
     static func renderNormalizedImage(
         _ image: UIImage,
         pixelWidth: CGFloat,

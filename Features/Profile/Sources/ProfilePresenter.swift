@@ -7,6 +7,9 @@
 
 import Foundation
 import Observation
+import CoreModels
+import NetworkingInterface
+import ProfileInterface
 
 // MARK: - State Types
 

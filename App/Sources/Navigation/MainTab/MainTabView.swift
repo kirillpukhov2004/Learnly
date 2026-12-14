@@ -46,11 +46,24 @@ struct MainTabView: View {
 
             TabNavigationContainer(router: router.profileNavigationRouter) {
                 makeProfileView()
+                    .navigationDestination(for: ProfileExternalRoute.self) { route in
+                        destination(for: route)
+                    }
             }
             .tabItem {
                 Label(AppTab.profile.title, systemImage: AppTab.profile.systemImage)
             }
             .tag(AppTab.profile)
+        }
+    }
+}
+
+extension MainTabView {
+    @ViewBuilder
+    func destination(for route: ProfileExternalRoute) -> some View {
+        switch route {
+        case .lessonPlayer(let item):
+            LessonPlayerView(item: item)
         }
     }
 }

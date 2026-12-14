@@ -6,6 +6,7 @@
 //
 
 import Foundation
+import NetworkingInterface
 
 public enum ProfileEndpoint: Endpoint {
     case profile
