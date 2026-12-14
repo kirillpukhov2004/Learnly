@@ -7,7 +7,7 @@
 
 import Foundation
 import Security
-import AuthorizationInterface
+import AuthenticationInterface
 
 public actor KeychainAuthTokenStorage: AuthTokenStorage {
     private let service: String

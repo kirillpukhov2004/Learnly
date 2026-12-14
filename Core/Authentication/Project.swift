@@ -9,7 +9,7 @@ import ProjectDescription
 import ProjectDescriptionHelpers
 
 let project = Project.coreService(
-    name: "Authorization",
+    name: "Authentication",
     interfaceDependencies: [
         .core("CoreModels")
     ],

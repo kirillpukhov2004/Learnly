@@ -11,7 +11,7 @@ import ProjectDescriptionHelpers
 let project = Project.feature(
     name: "Auth",
     dependencies: [
-        .coreInterface("Authorization"),
-        .coreTesting("Authorization")
+        .coreInterface("Authentication"),
+        .coreTesting("Authentication")
     ],
 )

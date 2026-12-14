@@ -6,7 +6,7 @@
 //
 
 import Foundation
-import AuthorizationInterface
+import AuthenticationInterface
 import NetworkingInterface
 
 public actor AuthenticatedHTTPClient: HTTPClient {

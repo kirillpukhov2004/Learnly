@@ -5,7 +5,7 @@
 //  Created by Kirill Pukhov on 01.12.2026.
 //
 
-import AuthorizationInterface
+import AuthenticationInterface
 
 public actor InMemoryAuthTokenStorage: AuthTokenStorage {
     public private(set) var tokens: AuthTokens?

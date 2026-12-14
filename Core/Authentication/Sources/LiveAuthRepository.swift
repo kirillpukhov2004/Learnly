@@ -7,7 +7,7 @@
 
 import CoreModels
 import NetworkingInterface
-import AuthorizationInterface
+import AuthenticationInterface
 
 public final class LiveAuthRepository: AuthRepository {
     private let apiClient: any APIClient

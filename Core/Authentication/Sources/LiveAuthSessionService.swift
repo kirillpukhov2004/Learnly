@@ -6,7 +6,7 @@
 //
 
 import Foundation
-import AuthorizationInterface
+import AuthenticationInterface
 
 public final actor LiveAuthSessionService: AuthSessionService {
     private let repository: any AuthRepository

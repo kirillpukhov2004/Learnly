@@ -6,7 +6,7 @@
 //
 
 import Foundation
-import AuthorizationInterface
+import AuthenticationInterface
 
 public actor MockAuthSessionService: AuthSessionService {
     public struct LogInCall: Equatable, Sendable {

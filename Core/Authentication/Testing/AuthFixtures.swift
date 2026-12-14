@@ -6,7 +6,7 @@
 //
 
 import Foundation
-import AuthorizationInterface
+import AuthenticationInterface
 
 public enum AuthFixtures {
     public static func tokens(
