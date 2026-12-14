@@ -37,7 +37,10 @@ let project = Project(
             sources: ["Sources/**"],
             scripts: [swiftLintScript],
             dependencies: [
+                .core("CoreModels"),
                 .feature("Auth"),
+                .feature("Catalog"),
+                .featureInterface("Catalog"),
                 .feature("Profile"),
                 .featureInterface("Profile")
             ],

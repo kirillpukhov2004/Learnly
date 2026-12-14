@@ -1,23 +1,26 @@
 //
-//  CourseRepository.swift
+//  LiveCourseRepository.swift
 //  Learnly
 //
 //  Created by Kirill Pukhov on 27.11.2026.
 //
 
 import Foundation
+import CoreModels
+import NetworkingInterface
+import CatalogInterface
 
 // MARK: - CourseRepository
 
-final class CourseRepository: CourseRepositoring {
+final class LiveCourseRepository: CourseRepository {
 
     // MARK: Dependencies
 
-    private let apiClient: any APIClientProtocol
+    private let apiClient: any APIClient
 
     // MARK: - Lifecycle
 
-    init(apiClient: any APIClientProtocol) {
+    init(apiClient: any APIClient) {
         self.apiClient = apiClient
     }
 
@@ -58,7 +61,7 @@ final class CourseRepository: CourseRepositoring {
         return try await apiClient.data(CoursesEndpoint.updateLessonProgress(lessonID: lessonID.uuidString, dto))
     }
 
-    func makeCourseSummariesPaginator(category: String?, search: String?, limit: Int) -> any CourseSummariesPaginating {
-        return CourseSummariesPaginator(repository: self, category: category, search: search, limit: limit)
+    func makeCourseSummariesPaginator(category: String?, search: String?, limit: Int) -> any CourseSummariesPaginator {
+        return LiveCourseSummariesPaginator(repository: self, category: category, search: search, limit: limit)
     }
 }

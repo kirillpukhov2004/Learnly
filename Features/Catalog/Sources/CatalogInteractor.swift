@@ -6,6 +6,7 @@
 //
 
 import Foundation
+import CatalogInterface
 
 // MARK: - CatalogInteractor
 
@@ -17,17 +18,17 @@ final actor CatalogInteractor {
 
     // MARK: Dependencies
 
-    private let repository: any CourseRepositoring
+    private let repository: any CourseRepository
 
     // MARK: Private Properties
 
-    private var courseSummariesPaginator: (any CourseSummariesPaginating)?
+    private var courseSummariesPaginator: (any CourseSummariesPaginator)?
     private var lastSelectedCategory: String?
     private var lastSearch: String?
 
     // MARK: - Lifecycle
 
-    init(repository: any CourseRepositoring) {
+    init(repository: any CourseRepository) {
         self.repository = repository
     }
 
@@ -48,7 +49,7 @@ final actor CatalogInteractor {
     private func makeCourseSummariesPaginatorIfNeeded(
         category: String?,
         search: String?
-    ) -> any CourseSummariesPaginating {
+    ) -> any CourseSummariesPaginator {
         guard let courseSummariesPaginator, lastSelectedCategory == category, lastSearch == search else {
             let paginator = makeCourseSummariesPaginator(category: category, search: search)
             lastSelectedCategory = category
@@ -62,7 +63,7 @@ final actor CatalogInteractor {
     private func makeCourseSummariesPaginator(
         category: String?,
         search: String?
-    ) -> any CourseSummariesPaginating {
+    ) -> any CourseSummariesPaginator {
         let paginator = repository.makeCourseSummariesPaginator(
             category: category,
             search: search,

@@ -55,17 +55,6 @@ struct CatalogView: View {
             }
         }
         .navigationTitle("Catalog")
-        .navigationDestination(for: CatalogRoute.self) {
-            destination(for: $0)
-        }
         .task { await presenter.loadIfNeeded() }
-    }
-
-    @ViewBuilder
-    func destination(for route: CatalogRoute) -> some View {
-        switch route {
-        case .courseDetails(let courseID):
-            CourseView(courseID: courseID)
-        }
     }
 }

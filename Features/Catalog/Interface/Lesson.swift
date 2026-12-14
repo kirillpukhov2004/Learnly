@@ -37,9 +37,16 @@ public struct Lesson: Identifiable, Codable, Hashable, Sendable {
 
 extension Lesson {
     public struct Progress: Codable, Hashable, Sendable {
-        var lessonID: UUID
-        var position: Duration
-        var isCompleted: Bool
-        var updatedAt: Date?
+        public let lessonID: UUID
+        public var position: Duration
+        public var isCompleted: Bool
+        public var updatedAt: Date?
+
+        public init(lessonID: UUID, position: Duration, isCompleted: Bool, updatedAt: Date? = nil) {
+            self.lessonID = lessonID
+            self.position = position
+            self.isCompleted = isCompleted
+            self.updatedAt = updatedAt
+        }
     }
 }

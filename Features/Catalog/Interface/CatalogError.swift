@@ -5,6 +5,6 @@
 //  Created by Kirill Pukhov on 09.12.2026.
 //
 
-enum CatalogError: Error {
+public enum CatalogError: Error {
     case unknown(String)
 }

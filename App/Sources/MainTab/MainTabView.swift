@@ -10,15 +10,15 @@ import SwiftUI
 struct MainTabView: View {
     @State private var router: MainTabRouter
 
-    private let makeCatalogView: () -> CatalogView
-    private let makeShortsView: () -> ShortsView
-    private let makeProfileView: () -> ProfileView
+    private let makeCatalogView: () -> AnyView
+    private let makeShortsView: () -> AnyView
+    private let makeProfileView: () -> AnyView
 
     init(
         router: MainTabRouter,
-        makeCatalogView: @escaping () -> CatalogView,
-        makeShortsView: @escaping () -> ShortsView,
-        makeProfileView: @escaping () -> ProfileView
+        makeCatalogView: @escaping () -> AnyView,
+        makeShortsView: @escaping () -> AnyView,
+        makeProfileView: @escaping () -> AnyView
     ) {
         self._router = State(initialValue: router)
         self.makeCatalogView = makeCatalogView
@@ -30,6 +30,9 @@ struct MainTabView: View {
         TabView(selection: $router.selectedTab) {
             TabNavigationContainer(router: router.catalogNavigationRouter) {
                 makeCatalogView()
+                    .navigationDestination(for: CatalogExternalRoute.self) {
+                        destination(for: $0)
+                    }
             }
             .tabItem {
                 Label(AppTab.catalog.title, systemImage: AppTab.catalog.systemImage)
@@ -62,6 +65,16 @@ extension MainTabView {
     @ViewBuilder
     func destination(for route: ProfileExternalRoute) -> some View {
         switch route {
+        case .lessonPlayer(let item):
+            LessonPlayerView(item: item)
+        }
+    }
+
+    @ViewBuilder
+    func destination(for route: CatalogExternalRoute) -> some View {
+        switch route {
+        case .courseDetails(let courseID):
+            CourseView(courseID: courseID)
         case .lessonPlayer(let item):
             LessonPlayerView(item: item)
         }

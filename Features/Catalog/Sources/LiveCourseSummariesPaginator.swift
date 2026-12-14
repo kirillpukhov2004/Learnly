@@ -1,14 +1,16 @@
 //
-//  CourseSummariesPaginator.swift
+//  LiveCourseSummariesPaginator.swift
 //  Learnly
 //
 //  Created by Kirill Pukhov on 09.12.2026.
 //
 
 import Foundation
+import CoreModels
+import CatalogInterface
 
-actor CourseSummariesPaginator: CourseSummariesPaginating {
-    private let repository: any CourseRepositoring
+actor LiveCourseSummariesPaginator: CourseSummariesPaginator {
+    private let repository: any CourseRepository
     private let category: String?
     private let search: String?
     private let limit: Int
@@ -18,7 +20,7 @@ actor CourseSummariesPaginator: CourseSummariesPaginating {
 
     private var fetchTask: Task<([CourseSummary], Bool), any Error>?
 
-    init(repository: any CourseRepositoring, category: String?, search: String?, limit: Int) {
+    init(repository: any CourseRepository, category: String?, search: String?, limit: Int) {
         self.repository = repository
         self.category = category
         self.search = search

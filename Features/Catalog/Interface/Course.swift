@@ -24,6 +24,26 @@ public struct CourseSummary: Identifiable, Codable, Hashable, Sendable {
     public let lessonsCount: Int
     public let totalDuration: Duration
     public let createdAt: Date?
+
+    public init(
+        id: UUID,
+        title: String,
+        description: String,
+        category: CourseCategory,
+        coverURL: URL?,
+        lessonsCount: Int,
+        totalDuration: Duration,
+        createdAt: Date?
+    ) {
+        self.id = id
+        self.title = title
+        self.description = description
+        self.category = category
+        self.coverURL = coverURL
+        self.lessonsCount = lessonsCount
+        self.totalDuration = totalDuration
+        self.createdAt = createdAt
+    }
 }
 
 public struct CourseDetails: Identifiable, Codable, Hashable, Sendable {
@@ -38,5 +58,23 @@ public struct CourseDetails: Identifiable, Codable, Hashable, Sendable {
     public var lessonsCount: Int { lessons.count }
     public var totalDuration: Duration {
         lessons.reduce(.zero) { $0 + $1.duration }
+    }
+
+    public init(
+        id: UUID,
+        title: String,
+        description: String,
+        category: CourseCategory,
+        coverURL: URL?,
+        createdAt: Date?,
+        lessons: [Lesson]
+    ) {
+        self.id = id
+        self.title = title
+        self.description = description
+        self.category = category
+        self.coverURL = coverURL
+        self.createdAt = createdAt
+        self.lessons = lessons
     }
 }

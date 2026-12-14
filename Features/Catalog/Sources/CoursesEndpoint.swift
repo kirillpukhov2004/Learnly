@@ -6,6 +6,7 @@
 //
 
 import Foundation
+import NetworkingInterface
 
 enum CoursesEndpoint: Endpoint {
     case courses(CoursesRequestDTO)

@@ -7,6 +7,7 @@
 
 import Foundation
 import Observation
+import CatalogInterface
 
 enum CatalogState: Equatable {
     case loading

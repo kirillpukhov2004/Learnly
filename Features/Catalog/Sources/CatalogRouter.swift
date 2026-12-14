@@ -6,6 +6,7 @@
 //
 
 import SwiftUI
+import CatalogInterface
 
 enum CatalogRoute: Hashable, Sendable {
     case courseDetails(UUID)
@@ -13,13 +14,13 @@ enum CatalogRoute: Hashable, Sendable {
 
 @MainActor
 final class CatalogRouter {
-    private let navigationRouter: TabNavigationRouter
+    private let externalRouter: any CatalogExternalRouter
 
-    init(navigationRouter: TabNavigationRouter) {
-        self.navigationRouter = navigationRouter
+    init(externalRouter: any CatalogExternalRouter) {
+        self.externalRouter = externalRouter
     }
 
     func showCourseDetails(with id: UUID) {
-        navigationRouter.path.append(CatalogRoute.courseDetails(id))
+        externalRouter.openCourseDetails(id)
     }
 }

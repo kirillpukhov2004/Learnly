@@ -6,6 +6,8 @@
 //
 
 import Foundation
+import CoreModels
+import CatalogInterface
 
 public struct CourseSummaryDTO: Decodable, Identifiable, Sendable {
     public let id: String

@@ -17,7 +17,7 @@ final class LiveProfileExternalRouter: ProfileExternalRouter {
     }
 
     func openCatalog() {
-        mainTabRouter.profileNavigationRouter.path.append(ProfileExternalRoute.catalog)
+        mainTabRouter.selectedTab = .catalog
     }
 
     func openLessonPlayer(for item: ContinueWatching) {
