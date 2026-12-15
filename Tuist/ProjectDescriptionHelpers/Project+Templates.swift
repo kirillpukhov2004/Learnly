@@ -85,6 +85,15 @@ public extension Project {
 
         return Project(
             name: name,
+            options: .options(
+                automaticSchemesOptions: .enabled(
+                    targetSchemesGrouping: .byNameSuffix(
+                        build: ["Interface", "Testing"],
+                        test: ["Tests"],
+                        run: []
+                    )
+                )
+            ),
             targets: [interface, source, testing, tests, example]
         )
     }
