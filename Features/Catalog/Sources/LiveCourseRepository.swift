@@ -12,7 +12,7 @@ import CatalogInterface
 
 // MARK: - CourseRepository
 
-final class LiveCourseRepository: CourseRepository {
+public final class LiveCourseRepository: CourseRepository {
 
     // MARK: Dependencies
 
@@ -20,13 +20,13 @@ final class LiveCourseRepository: CourseRepository {
 
     // MARK: - Lifecycle
 
-    init(apiClient: any APIClient) {
+    public init(apiClient: any APIClient) {
         self.apiClient = apiClient
     }
 
     // MARK: - Protocol Implementation
 
-    func fetchCourseSummariesPage(
+    public func fetchCourseSummariesPage(
         category: String?,
         search: String?,
         limit: Int,
@@ -47,7 +47,7 @@ final class LiveCourseRepository: CourseRepository {
         )
     }
 
-    func fetchCourseDetails(with id: UUID) async throws -> CourseDetails? {
+    public func fetchCourseDetails(with id: UUID) async throws -> CourseDetails? {
         let courseDetailsDTO: CourseDetailDTO = try await apiClient.data(
             CoursesEndpoint.course(courseID: id.uuidString)
         )
@@ -55,13 +55,13 @@ final class LiveCourseRepository: CourseRepository {
         return courseDetails
     }
 
-    func updateLessonProgress(for lessonID: UUID, position: Duration, completed: Bool) async throws {
+    public func updateLessonProgress(for lessonID: UUID, position: Duration, completed: Bool) async throws {
         let positionSec = Int(position.formatted(.time(pattern: .minuteSecond))) ?? 0
         let dto = UpdateLessonProgressRequestDTO(positionSec: positionSec, completed: completed)
         return try await apiClient.data(CoursesEndpoint.updateLessonProgress(lessonID: lessonID.uuidString, dto))
     }
 
-    func makeCourseSummariesPaginator(category: String?, search: String?, limit: Int) -> any CourseSummariesPaginator {
+    public func makeCourseSummariesPaginator(category: String?, search: String?, limit: Int) -> any CourseSummariesPaginator {
         return LiveCourseSummariesPaginator(repository: self, category: category, search: search, limit: limit)
     }
 }
