@@ -21,6 +21,7 @@ public extension Project {
         interfaceDependencies: [TargetDependency] = [],
         dependencies: [TargetDependency] = [],
         testingDependencies: [TargetDependency] = [],
+        testsDependencies: [TargetDependency] = [],
         exampleDependencies: [TargetDependency] = []
     ) -> Project {
         let slug = name.lowercased()
@@ -66,7 +67,7 @@ public extension Project {
             dependencies: [
                 .target(name: name),
                 .target(name: "\(name)Testing"),
-            ] + testingDependencies
+            ] + testingDependencies + testsDependencies
         )
 
         let example: Target = .target(
@@ -103,7 +104,8 @@ public extension Project {
         name: String,
         interfaceDependencies: [TargetDependency] = [],
         dependencies: [TargetDependency] = [],
-        testingDependencies: [TargetDependency] = []
+        testingDependencies: [TargetDependency] = [],
+        testsDependencies: [TargetDependency] = []
     ) -> Project {
         let slug = name.lowercased()
 
@@ -148,7 +150,7 @@ public extension Project {
                 .target(name: name),
                 .target(name: "\(name)Interface"),
                 .target(name: "\(name)Testing"),
-            ] + testingDependencies
+            ] + testingDependencies + testsDependencies
         )
 
         return Project(

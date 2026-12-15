@@ -10,7 +10,7 @@ import Testing
 @testable import Auth
 import AuthInterface
 import AuthenticationInterface
-import AuthorizationTesting
+import AuthenticationTesting
 import NetworkingInterface
 
 

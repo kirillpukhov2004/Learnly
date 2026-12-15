@@ -9,7 +9,7 @@ import SwiftUI
 import Auth
 import AuthInterface
 import AuthenticationInterface
-import AuthorizationTesting
+import AuthenticationTesting
 
 @main
 struct AuthApp: App {

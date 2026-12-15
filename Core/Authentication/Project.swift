@@ -17,7 +17,7 @@ let project = Project.coreService(
         .core("CoreModels"),
         .coreInterface("Networking")
     ],
-    testingDependencies: [
+    testsDependencies: [
         .coreInterface("Networking"),
         .coreTesting("Networking")
     ]
