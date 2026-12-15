@@ -1,5 +1,5 @@
 //
-//  MainTabView.swift
+//  AppTabView.swift
 //  Learnly
 //
 //  Created by Kirill Pukhov on 27.11.2026.
@@ -7,15 +7,15 @@
 
 import SwiftUI
 
-struct MainTabView: View {
-    @State private var router: MainTabRouter
+struct AppTabView: View {
+    @State private var router: AppTabRouter
 
     private let makeCatalogView: () -> AnyView
     private let makeShortsView: () -> AnyView
     private let makeProfileView: () -> AnyView
 
     init(
-        router: MainTabRouter,
+        router: AppTabRouter,
         makeCatalogView: @escaping () -> AnyView,
         makeShortsView: @escaping () -> AnyView,
         makeProfileView: @escaping () -> AnyView
@@ -61,7 +61,7 @@ struct MainTabView: View {
     }
 }
 
-extension MainTabView {
+extension AppTabView {
     @ViewBuilder
     func destination(for route: ProfileExternalRoute) -> some View {
         switch route {
