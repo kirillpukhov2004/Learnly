@@ -11,7 +11,7 @@ import NetworkingInterface
 public final class LiveAPIClient: APIClient {
     public let baseURL: URL
     private let publicClient: any HTTPClient
-    private let authenticatedClient: any HTTPClient
+    private let authenticatedClient: (any HTTPClient)?
 
     private let decoder: JSONDecoder = {
         let decoder = JSONDecoder()
@@ -24,7 +24,7 @@ public final class LiveAPIClient: APIClient {
     public init(
         baseURL: URL,
         publicClient: any HTTPClient,
-        authenticatedClient: any HTTPClient
+        authenticatedClient: (any HTTPClient)? = nil
     ) {
         self.baseURL = baseURL
         self.publicClient = publicClient
@@ -47,7 +47,7 @@ public final class LiveAPIClient: APIClient {
     @discardableResult
     private func _data(_ endpoint: any Endpoint) async throws -> Data {
         let request = try endpoint.asURLRequest(baseURL: baseURL)
-        let client = endpoint.requiresAuth ? authenticatedClient : publicClient
+        let client = try client(for: endpoint)
         let (data, response) = try await client.data(request)
         let validatedData = try validate(data: data, response: response)
         return validatedData
@@ -80,7 +80,7 @@ public final class LiveAPIClient: APIClient {
             let bodyData = request.httpBody ?? Data()
             request.httpBody = nil
 
-            let client = endpoint.requiresAuth ? authenticatedClient : publicClient
+            let client = try client(for: endpoint)
             let (data, response) = try await client.upload(
                 request,
                 from: bodyData
@@ -96,6 +96,16 @@ public final class LiveAPIClient: APIClient {
     }
 
     // MARK: - Decoding & Validation
+
+    private func client(for endpoint: any Endpoint) throws -> any HTTPClient {
+        if endpoint.requiresAuth {
+            guard let authenticatedClient else {
+                throw HTTPClientError.authenticationRequired
+            }
+            return authenticatedClient
+        }
+        return publicClient
+    }
 
     private func decode<Response: Decodable>(
         _ type: Response.Type,
