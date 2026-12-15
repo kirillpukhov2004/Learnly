@@ -38,6 +38,8 @@ public actor MockAuthSessionService: AuthSessionService {
 
     private var logInHandler: (@Sendable (String, String) async throws -> Void)?
     private var signUpHandler: (@Sendable (String, String, String?) async throws -> Void)?
+    private var forgotPasswordHandler: (@Sendable (String) async throws -> Void)?
+    private var resetPassowrdHandler: (@Sendable (String, String) async throws -> Void)?
     private var deleteAccountError: (any Error)?
     private var pendingNotice: AuthNotice?
 
@@ -45,12 +47,16 @@ public actor MockAuthSessionService: AuthSessionService {
         deleteAccountError: (any Error)? = nil,
         pendingNotice: AuthNotice? = nil,
         logInHandler: (@Sendable (String, String) async throws -> Void)? = nil,
-        signUpHandler: (@Sendable (String, String, String?) async throws -> Void)? = nil
+        signUpHandler: (@Sendable (String, String, String?) async throws -> Void)? = nil,
+        forgotPasswordHandler: (@Sendable (String) async throws -> Void)? = nil,
+        resetPassowrdHandler: (@Sendable (String, String) async throws -> Void)? = nil
     ) {
         self.deleteAccountError = deleteAccountError
         self.pendingNotice = pendingNotice
         self.logInHandler = logInHandler
         self.signUpHandler = signUpHandler
+        self.forgotPasswordHandler = forgotPasswordHandler
+        self.resetPassowrdHandler = resetPassowrdHandler
     }
 
     public func setDeleteAccountError(_ error: (any Error)?) {
@@ -91,6 +97,14 @@ public actor MockAuthSessionService: AuthSessionService {
 
     public func logOut() async throws {
         logOutCallCount += 1
+    }
+
+    public func forgotPassword(email: String) async throws {
+        try await forgotPasswordHandler?(email)
+    }
+
+    public func resetPassword(token: String, newPassword: String) async throws {
+        try await resetPassowrdHandler?(token, newPassword)
     }
 
     public func deleteAccount() async throws {

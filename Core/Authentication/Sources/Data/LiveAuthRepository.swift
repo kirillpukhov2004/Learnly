@@ -56,6 +56,16 @@ public final class LiveAuthRepository: AuthRepository {
         try await clearSession()
     }
 
+    public func forgotPassword(email: String) async throws {
+        let dto = ForgotPasswordRequestDTO(email: email)
+        try await apiClient.data(AuthEndpoint.forgotPassword(dto))
+    }
+
+    public func resetPassword(token: String, newPassword: String) async throws -> User {
+        let dto = ResetPasswordRequestDTO(token: token, newPassword: newPassword)
+        return try await authenticate(endpoint: AuthEndpoint.resetPassword(dto))
+    }
+
     public func deleteAccount() async throws {
         try await apiClient.data(AuthEndpoint.deleteAccount)
         try await clearSession()
