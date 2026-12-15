@@ -13,7 +13,7 @@ public final class URLSessionHTTPClient: HTTPClient {
 
     // MARK: - Lifecycle
 
-    init(session: URLSession = .shared) {
+    public init(session: URLSession = .shared) {
         self.session = session
     }
 

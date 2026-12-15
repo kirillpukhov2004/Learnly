@@ -21,7 +21,7 @@ public final class LiveAPIClient: APIClient {
 
     // MARK: - Lifecycle
 
-    init(
+    public init(
         baseURL: URL,
         publicClient: any HTTPClient,
         authenticatedClient: any HTTPClient
