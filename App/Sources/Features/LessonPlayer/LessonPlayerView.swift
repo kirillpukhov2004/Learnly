@@ -7,14 +7,13 @@
 
 import AVKit
 import SwiftUI
+import CoreModels
 
 struct LessonPlayerView: View {
     let item: ContinueWatching
 
     @State private var player: AVPlayer?
     @State private var hasSeekedToInitialPosition = false
-
-    // MARK: - Body
 
     var body: some View {
         ScrollView {
@@ -32,9 +31,10 @@ struct LessonPlayerView: View {
     }
 }
 
-// MARK: - Subviews
-
 private extension LessonPlayerView {
+
+    // MARK: - Subviews
+
     @ViewBuilder
     var playerSection: some View {
         if item.hlsURL != nil {

@@ -5,12 +5,12 @@
 //  Created by Kirill Pukhov on 02.12.2026.
 //
 
-import Foundation
+import AuthenticationInterface
 
 final class AuthGateInteractor: Sendable {
-    private let authSessionService: any AuthSessionServicing
+    private let authSessionService: any AuthSessionService
 
-    init(authSessionService: any AuthSessionServicing) {
+    init(authSessionService: any AuthSessionService) {
         self.authSessionService = authSessionService
     }
 

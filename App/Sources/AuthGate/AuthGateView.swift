@@ -10,17 +10,17 @@ import SwiftUI
 struct AuthGateView: View {
     @State private var presenter: AuthGatePresenter
 
-    private let makeAuthView: () -> AuthView
-    private let makeMainTabView: () -> MainTabView
+    private let makeAuthView: () -> AnyView
+    private let makeAppTabView: () -> AnyView
 
     init(
         presenter: AuthGatePresenter,
-        makeAuthView: @escaping () -> AuthView,
-        makeMainTabView: @escaping () -> MainTabView
+        makeAuthView: @escaping () -> AnyView,
+        makeAppTabView: @escaping () -> AnyView
     ) {
         self._presenter = State(initialValue: presenter)
         self.makeAuthView = makeAuthView
-        self.makeMainTabView = makeMainTabView
+        self.makeAppTabView = makeAppTabView
     }
 
     var body: some View {
@@ -31,7 +31,7 @@ struct AuthGateView: View {
             case .unauthenticated:
                 makeAuthView()
             case .authenticated:
-                makeMainTabView()
+                makeAppTabView()
             }
         }
         .task {

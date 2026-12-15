@@ -38,6 +38,8 @@ let project = Project(
             scripts: [swiftLintScript],
             dependencies: [
                 .core("CoreModels"),
+                .core("Networking"),
+                .core("Authentication"),
                 .feature("Auth"),
                 .feature("Catalog"),
                 .featureInterface("Catalog"),

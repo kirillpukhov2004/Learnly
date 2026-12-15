@@ -5,9 +5,10 @@
 //  Created by Kirill Pukhov on 02.12.2026.
 //
 
-import Foundation
+import SwiftUI
+import Auth
 
-enum AuthGateAssembly {
+struct AuthGateAssembly: Sendable {
     @MainActor
     static func build(container: AppContainer) -> AuthGateView {
         let interactor = AuthGateInteractor(authSessionService: container.authSessionService)
@@ -16,14 +17,10 @@ enum AuthGateAssembly {
         return AuthGateView(
             presenter: presenter,
             makeAuthView: {
-                AuthAssembly.build(authSessionService: container.authSessionService)
+                container.authAssembly.build(authSessionService: container.authSessionService)
             },
-            makeMainTabView: {
-                MainTabAssembly.build(
-                    courseRepository: container.courseRepository,
-                    profileRepository: container.profileRepository,
-                    authSessionService: container.authSessionService
-                )
+            makeAppTabView: {
+                container.appTabAssembly.build(container: container)
             }
         )
     }

@@ -5,7 +5,8 @@
 //  Created by Kirill Pukhov on 02.12.2026.
 //
 
-import Foundation
+import Observation
+import AuthenticationInterface
 
 @MainActor
 @Observable
