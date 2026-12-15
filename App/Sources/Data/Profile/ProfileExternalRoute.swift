@@ -8,6 +8,5 @@
 import CoreModels
 
 enum ProfileExternalRoute: Hashable, Sendable {
-    case catalog
     case lessonPlayer(ContinueWatching)
 }
