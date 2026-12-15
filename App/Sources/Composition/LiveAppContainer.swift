@@ -1,14 +1,13 @@
 //
-//  AppContainer.swift
+//  LiveAppContainer.swift
 //  Learnly
 //
-//  Created by Kirill Pukhov on 02.12.2026.
+//  Created by Kirill Pukhov on 15.12.2026.
 //
 
 import Foundation
 import CoreModels
 import Networking
-import NetworkingInterface
 import Authentication
 import AuthenticationInterface
 import Auth
@@ -17,20 +16,6 @@ import Catalog
 import CatalogInterface
 import Profile
 import ProfileInterface
-
-@MainActor
-protocol AppContainer: AnyObject {
-    var appTabAssembly: any AppTabAssembly { get }
-    var authAssembly: any AuthAssembly { get }
-    var catalogAssembly: any CatalogAssembly { get }
-    var profileAssembly: any ProfileAssembly { get }
-
-    var authSessionService: any AuthSessionService { get }
-    var courseRepository: any CourseRepository { get }
-    var profileRepository: any ProfileRepository { get }
-
-    var sessionExpiredStream: AsyncStream<Void> { get }
-}
 
 final class LiveAppContainer: AppContainer {
     static let baseURL = URL(string: "https://learnly-backend-ydxa.onrender.com/")!
