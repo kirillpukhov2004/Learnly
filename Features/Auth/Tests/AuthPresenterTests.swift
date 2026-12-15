@@ -9,7 +9,7 @@ import Foundation
 import Testing
 @testable import Auth
 import AuthInterface
-import AuthorizationInterface
+import AuthenticationInterface
 import AuthorizationTesting
 import NetworkingInterface
 

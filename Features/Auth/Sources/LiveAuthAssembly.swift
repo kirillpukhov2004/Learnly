@@ -6,7 +6,7 @@
 //
 
 import SwiftUI
-import AuthorizationInterface
+import AuthenticationInterface
 import AuthInterface
 
 public struct LiveAuthAssembly: AuthAssembly {

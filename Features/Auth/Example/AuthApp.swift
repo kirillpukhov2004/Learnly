@@ -8,7 +8,7 @@
 import SwiftUI
 import Auth
 import AuthInterface
-import AuthorizationInterface
+import AuthenticationInterface
 import AuthorizationTesting
 
 @main

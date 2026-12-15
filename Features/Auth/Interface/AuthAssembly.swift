@@ -6,7 +6,7 @@
 //
 
 import SwiftUI
-import AuthorizationInterface
+import AuthenticationInterface
 
 public protocol AuthAssembly {
     @MainActor

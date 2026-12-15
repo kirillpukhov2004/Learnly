@@ -6,7 +6,7 @@
 //
 
 import Foundation
-import AuthorizationInterface
+import AuthenticationInterface
 
 @MainActor
 final class AuthInteractor {
