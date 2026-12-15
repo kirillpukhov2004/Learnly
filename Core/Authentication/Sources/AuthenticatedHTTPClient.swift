@@ -1,6 +1,6 @@
 //
 //  AuthenticatedHTTPClient.swift
-//  AuthorizationInterface
+//  AuthenticationInterface
 //
 //  Created by Kirill Pukhov on 11.12.2026.
 //
@@ -17,6 +17,21 @@ public actor AuthenticatedHTTPClient: HTTPClient {
     private var refreshTask: Task<AuthTokens, any Error>?
 
     // MARK: - Lifecycle
+
+    public init(
+        decoratee: any HTTPClient,
+        tokenStorage: any AuthTokenStorage,
+        refreshClient: any APIClient,
+        onSessionExpired: @escaping @Sendable () -> Void
+    ) {
+        self.init(decoratee: decoratee, tokenStorage: tokenStorage) { refreshToken in
+            try await Self.refreshTokens(
+                refreshToken: refreshToken,
+                apiClient: refreshClient,
+                onSessionExpired: onSessionExpired
+            )
+        }
+    }
 
     public init(
         decoratee: any HTTPClient,
@@ -99,5 +114,24 @@ public actor AuthenticatedHTTPClient: HTTPClient {
         refreshTask = task
         defer { refreshTask = nil }
         return try await task.value
+    }
+
+    private static func refreshTokens(
+        refreshToken: String,
+        apiClient: any APIClient,
+        onSessionExpired: @Sendable () -> Void
+    ) async throws -> AuthTokens {
+        let endpoint = AuthEndpoint.refresh(RefreshTokenRequestDTO(refreshToken: refreshToken))
+        do {
+            let dto: AuthResponseDTO = try await apiClient.data(endpoint)
+            return AuthTokens(
+                accessToken: dto.accessToken,
+                refreshToken: dto.refreshToken,
+                expiresAt: dto.expiresAt
+            )
+        } catch APIClientError.server(statusCode: 401, reason: _) {
+            onSessionExpired()
+            throw HTTPClientError.authenticationRequired
+        }
     }
 }
