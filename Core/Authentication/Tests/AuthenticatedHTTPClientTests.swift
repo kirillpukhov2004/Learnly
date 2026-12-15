@@ -8,7 +8,7 @@
 import Foundation
 import Testing
 import Authorization
-import AuthorizationInterface
+import AuthenticationInterface
 import AuthorizationTesting
 import NetworkingInterface
 import NetworkingTesting
