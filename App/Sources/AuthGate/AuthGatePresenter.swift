@@ -5,6 +5,7 @@
 //  Created by Kirill Pukhov on 02.12.2026.
 //
 
+import SwiftUI
 import Observation
 import AuthenticationInterface
 
@@ -15,6 +16,11 @@ final class AuthGatePresenter {
     private let router: AuthGateRouter
 
     private(set) var state: AuthSessionState = .loading
+
+    var path: NavigationPath {
+        get { router.path }
+        set { router.path = newValue }
+    }
 
     init(interactor: AuthGateInteractor, router: AuthGateRouter) {
         self.interactor = interactor

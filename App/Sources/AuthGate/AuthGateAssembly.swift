@@ -10,14 +10,17 @@ import Auth
 
 struct AuthGateAssembly: Sendable {
     @MainActor
-    static func build(container: AppContainer) -> AuthGateView {
+    static func build(container: any AppContainer) -> AuthGateView {
         let interactor = AuthGateInteractor(authSessionService: container.authSessionService)
         let router = AuthGateRouter()
         let presenter = AuthGatePresenter(interactor: interactor, router: router)
         return AuthGateView(
             presenter: presenter,
             makeAuthView: {
-                container.authAssembly.build(authSessionService: container.authSessionService)
+                container.authAssembly.build(
+                    stackNavigator: router,
+                    authSessionService: container.authSessionService
+                )
             },
             makeAppTabView: {
                 container.appTabAssembly.build(container: container)
