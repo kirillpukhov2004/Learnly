@@ -87,6 +87,7 @@ final class AuthPresenter {
 
     private let interactor: AuthInteractor
     private let router: AuthRouter
+    private let emailValidator = EmailValidator()
 
     // MARK: - Form State
 
@@ -311,15 +312,10 @@ private extension AuthPresenter {
         if trimmed.isEmpty {
             return "Please enter your email."
         }
-        if !isValidEmail(trimmed) {
+        if !emailValidator.isValid(trimmed) {
             return "Please enter a valid email address."
         }
         return nil
-    }
-
-    func isValidEmail(_ value: String) -> Bool {
-        let emailRegexPattern = /[A-Z0-9a-z._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}/
-        return value.wholeMatch(of: emailRegexPattern) != nil
     }
 
     func validatePassword() -> String? {

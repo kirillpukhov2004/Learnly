@@ -7,7 +7,7 @@
 
 import SwiftUI
 import AuthenticationInterface
-import AuthInterface
+import Navigation
 
 struct ForgotPasswordAssembly: Sendable {
     @MainActor

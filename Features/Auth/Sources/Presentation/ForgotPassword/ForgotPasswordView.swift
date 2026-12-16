@@ -28,30 +28,13 @@ struct ForgotPasswordView: View {
 extension ForgotPasswordView {
     var credentialsSection: some View {
         Section {
-            emailFieldRow
+            EmailField(email: $presenter.email, error: presenter.emailError)
         } header: {
             Text("Enter the email of your account to receive the message with recovery instructions.")
                 .font(.subheadline)
                 .foregroundStyle(.secondary)
                 .textCase(nil)
                 .listRowInsets(EdgeInsets(top: 0, leading: 0, bottom: 12, trailing: 0))
-        }
-    }
-
-    var emailFieldRow: some View {
-        VStack(alignment: .leading, spacing: 6) {
-            HStack(spacing: 12) {
-                Image(systemName: "envelope")
-                    .foregroundStyle(Color.secondary)
-                    .frame(width: 20)
-                    .accessibilityHidden(true)
-
-                TextField("Email", text: $presenter.email)
-                    .textContentType(.emailAddress)
-                    .keyboardType(.emailAddress)
-                    .textInputAutocapitalization(.never)
-                    .autocorrectionDisabled()
-            }
         }
     }
 
@@ -90,11 +73,5 @@ extension ForgotPasswordView {
                 .listRowBackground(Color.red.opacity(0.1))
             }
         }
-    }
-
-    func fieldErrorLabel(_ message: String) -> some View {
-        Label(message, systemImage: "exclamationmark.circle.fill")
-            .font(.caption)
-            .foregroundStyle(.red)
     }
 }

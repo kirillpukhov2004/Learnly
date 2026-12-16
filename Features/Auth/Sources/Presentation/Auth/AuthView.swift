@@ -219,29 +219,12 @@ private extension AuthView {
     }
 
     var emailFieldRow: some View {
-        VStack(alignment: .leading, spacing: 6) {
-            HStack(spacing: 12) {
-                Image(systemName: "envelope")
-                    .foregroundStyle(presenter.emailError == nil ? Color.secondary : Color.red)
-                    .frame(width: 20)
-                    .accessibilityHidden(true)
-
-                TextField("Email", text: $presenter.email)
-                    .textContentType(.emailAddress)
-                    .keyboardType(.emailAddress)
-                    .textInputAutocapitalization(.never)
-                    .autocorrectionDisabled()
-                    .submitLabel(.next)
-                    .focused($focusedField, equals: .email)
-                    .onSubmit {
-                        focusedField = .password
-                    }
+        EmailField(email: $presenter.email, error: presenter.emailError)
+            .submitLabel(.next)
+            .focused($focusedField, equals: .email)
+            .onSubmit {
+                focusedField = .password
             }
-
-            if let error = presenter.emailError {
-                fieldErrorLabel(error)
-            }
-        }
     }
 
     var passwordFieldRow: some View {

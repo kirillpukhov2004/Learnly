@@ -38,6 +38,7 @@ let project = Project(
             scripts: [swiftLintScript],
             dependencies: [
                 .core("CoreModels"),
+                .core("Navigation"),
                 .core("Networking"),
                 .core("Authentication"),
                 .coreInterface("Authentication"),
