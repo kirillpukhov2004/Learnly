@@ -11,11 +11,25 @@ import AuthInterface
 
 public struct LiveAuthAssembly: AuthAssembly {
     @MainActor
-    public func build(authSessionService: any AuthSessionService) -> AnyView {
+    public func build(stackNavigator: any StackNavigator, authSessionService: any AuthSessionService) -> AnyView {
         let interactor = AuthInteractor(authSessionService: authSessionService)
-        let router = AuthRouter()
+        let router = AuthRouter(stackNavigator: stackNavigator)
         let presenter = AuthPresenter(interactor: interactor, router: router)
-        return AnyView(AuthView(presenter: presenter))
+
+        let forgotPasswordAssembly = ForgotPasswordAssembly()
+
+        return AnyView(
+            AuthView(
+                presenter: presenter,
+                makeForgotPasswordView: { initialEmail in
+                    forgotPasswordAssembly.build(
+                        stackNavigator: stackNavigator,
+                        authSessionService: authSessionService,
+                        initialEmail: initialEmail
+                    )
+                }
+            )
+        )
     }
 
     public init() {}

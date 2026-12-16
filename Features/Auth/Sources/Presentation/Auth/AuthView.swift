@@ -1,4 +1,3 @@
-//
 //  AuthView.swift
 //  Learnly
 //
@@ -13,56 +12,54 @@ struct AuthView: View {
     @State private var ignoreNextBlur = false
     @FocusState private var focusedField: AuthField?
 
-    // MARK: - Lifecycle
+    private let makeForgotPasswordView: (String) -> AnyView
 
-    init(presenter: AuthPresenter) {
+    init(presenter: AuthPresenter, makeForgotPasswordView: @escaping (String) -> AnyView ) {
         self._presenter = State(initialValue: presenter)
+        self.makeForgotPasswordView = makeForgotPasswordView
     }
 
-    // MARK: - Body
-
     public var body: some View {
-        NavigationStack {
-            Form {
-                noticeBannerSection
-                modePickerSection
-                credentialsSection
-                errorBannerSection
-                submitButtonSection
+        Form {
+            noticeBannerSection
+            modePickerSection
+            credentialsSection
+            errorBannerSection
+            submitButtonSection
+        }
+        .navigationTitle(presenter.selectedAuthMode.navigationTitle)
+        .navigationDestination(for: AuthRoute.self) { route in
+            destination(for: route)
+        }
+        .scrollDismissesKeyboard(.interactively)
+        .animation(.snappy, value: presenter.selectedAuthMode)
+        .animation(.default, value: presenter.nameError)
+        .animation(.default, value: presenter.emailError)
+        .animation(.default, value: presenter.passwordError)
+        .animation(.default, value: presenter.submissionError)
+        .animation(.default, value: presenter.noticeMessage)
+        .task {
+            await presenter.loadNotice()
+        }
+        .onChange(of: presenter.selectedAuthMode) {
+            if focusedField != nil {
+                ignoreNextBlur = true
+                focusedField = nil
             }
-            .navigationTitle(presenter.selectedAuthMode.navigationTitle)
-            .scrollDismissesKeyboard(.interactively)
-            .animation(.snappy, value: presenter.selectedAuthMode)
-            .animation(.default, value: presenter.nameError)
-            .animation(.default, value: presenter.emailError)
-            .animation(.default, value: presenter.passwordError)
-            .animation(.default, value: presenter.submissionError)
-            .animation(.default, value: presenter.noticeMessage)
-            .task {
-                await presenter.loadNotice()
+        }
+        .onChange(of: focusedField) { previousField, _ in
+            if ignoreNextBlur {
+                ignoreNextBlur = false
+                return
             }
-            .onChange(of: presenter.selectedAuthMode) {
-                if focusedField != nil {
-                    ignoreNextBlur = true
-                    focusedField = nil
-                }
-            }
-            .onChange(of: focusedField) { previousField, _ in
-                if ignoreNextBlur {
-                    ignoreNextBlur = false
-                    return
-                }
-                guard let previousField else { return }
-                presenter.didEndEditing(previousField)
-            }
-            .onDisappear {
-                presenter.cancelSubmission()
-            }
+            guard let previousField else { return }
+            presenter.didEndEditing(previousField)
+        }
+        .onDisappear {
+            presenter.cancelSubmission()
         }
     }
 }
-
-// MARK: - Sections
 
 private extension AuthView {
     var modePickerSection: some View {
@@ -94,10 +91,26 @@ private extension AuthView {
         } header: {
             Text("Account")
         } footer: {
-            if presenter.selectedAuthMode == .signup {
-                let minLen = AuthPresenter.minimumPasswordLength
-                let maxLen = AuthPresenter.maximumPasswordLength
-                Text("Password must be \(minLen)–\(maxLen) characters (\(presenter.password.count)/\(maxLen)).")
+            VStack {
+                if presenter.selectedAuthMode == .login {
+                    HStack {
+                        Spacer()
+
+                        Button {
+                            presenter.forgotPassword()
+                        } label: {
+                            Text("Forgot password?")
+                                .dynamicTypeSize(.small)
+                        }
+                        .buttonStyle(.borderless)
+                    }
+                }
+
+                if presenter.selectedAuthMode == .signup {
+                    let minLen = AuthPresenter.minimumPasswordLength
+                    let maxLen = AuthPresenter.maximumPasswordLength
+                    Text("Password must be \(minLen)–\(maxLen) characters (\(presenter.password.count)/\(maxLen)).")
+                }
             }
         }
         .disabled(presenter.isLoading)
@@ -290,6 +303,14 @@ private extension AuthView {
             focusedField = invalidField
         } else {
             focusedField = nil
+        }
+    }
+
+    @ViewBuilder
+    func destination(for route: AuthRoute) -> some View {
+        switch route {
+        case .forgotPassword(let initialEmail):
+            makeForgotPasswordView(initialEmail)
         }
     }
 }
