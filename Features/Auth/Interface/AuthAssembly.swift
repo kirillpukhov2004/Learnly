@@ -6,6 +6,7 @@
 //
 
 import SwiftUI
+import Navigation
 import AuthenticationInterface
 
 public protocol AuthAssembly {

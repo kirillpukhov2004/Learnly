@@ -7,7 +7,7 @@
 
 import SwiftUI
 import Observation
-import AuthInterface
+import Navigation
 
 @MainActor
 @Observable

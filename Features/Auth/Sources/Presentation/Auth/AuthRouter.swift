@@ -5,7 +5,7 @@
 //  Created by Kirill Pukhov on 03.12.2026.
 //
 
-import AuthInterface
+import Navigation
 
 
 @MainActor

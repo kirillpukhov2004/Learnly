@@ -11,18 +11,22 @@ import ProjectDescriptionHelpers
 let project = Project.feature(
     name: "Auth",
     interfaceDependencies: [
+        .core("Navigation"),
         .coreInterface("Authentication")
     ],
     dependencies: [
+        .core("Navigation"),
         .coreInterface("Authentication"),
         .coreInterface("Networking")
     ],
     testsDependencies: [
+        .core("Navigation"),
         .coreInterface("Authentication"),
         .coreTesting("Authentication"),
         .coreInterface("Networking")
     ],
     exampleDependencies: [
+        .core("Navigation"),
         .coreInterface("Authentication"),
         .coreTesting("Authentication")
     ]

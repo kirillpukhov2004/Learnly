@@ -13,13 +13,19 @@ final class ForgotPasswordPresenter {
     private let interactor: ForgotPasswordInteractor
     private let router: ForgotPasswordRouter
 
+    private let emailValidator = EmailValidator()
+
     var email: String = ""
+    var emailError: String? = nil
     var submissionError: String? = nil
     
     var isLoading: Bool = false
-    var isSubmitDisabled: Bool {
+    private var isEmailValid: Bool {
         let trimmed = email.trimmingCharacters(in: .whitespacesAndNewlines)
-        return isLoading || !isValidEmail(trimmed)
+        return emailValidator.isValid(trimmed)
+    }
+    var isSubmitDisabled: Bool {
+        return isLoading || !isEmailValid
     }
 
     @ObservationIgnored
@@ -60,12 +66,5 @@ final class ForgotPasswordPresenter {
 
     private func handleSubmissionError(_ error: any Error) {
         submissionError = error.localizedDescription
-    }
-}
-
-extension ForgotPasswordPresenter {
-    private func isValidEmail(_ value: String) -> Bool {
-        let emailRegexPattern = /[A-Z0-9a-z._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}/
-        return value.wholeMatch(of: emailRegexPattern) != nil
     }
 }
