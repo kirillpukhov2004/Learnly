@@ -39,5 +39,8 @@ struct AuthGateView: View {
         .task {
             await presenter.task()
         }
+        .onOpenURL { url in
+            presenter.handleOpenURL(url)
+        }
     }
 }
