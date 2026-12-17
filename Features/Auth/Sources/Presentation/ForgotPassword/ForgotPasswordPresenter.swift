@@ -17,8 +17,15 @@ final class ForgotPasswordPresenter {
 
     var email: String = ""
     var emailError: String? = nil
+    var code: String = "" {
+        didSet {
+            guard oldValue != code else { return }
+            submissionError = nil
+        }
+    }
     var submissionError: String? = nil
-    
+
+    private(set) var isCodeSent: Bool = false
     var isLoading: Bool = false
     private var isEmailValid: Bool {
         let trimmed = email.trimmingCharacters(in: .whitespacesAndNewlines)
@@ -27,19 +34,28 @@ final class ForgotPasswordPresenter {
     var isSubmitDisabled: Bool {
         return isLoading || !isEmailValid
     }
+    var isContinueDisabled: Bool {
+        return isLoading || code.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
+    }
 
     @ObservationIgnored
     private var submitTask: Task<Void, any Error>? = nil
 
-    init(interactor: ForgotPasswordInteractor, router: ForgotPasswordRouter) {
+    init(
+        interactor: ForgotPasswordInteractor,
+        router: ForgotPasswordRouter,
+        initialEmail: String = ""
+    ) {
         self.interactor = interactor
         self.router = router
+        self.email = initialEmail
     }
 
     func submit() {
         guard !isLoading else { return }
 
         let trimmed = email.trimmingCharacters(in: .whitespacesAndNewlines)
+        submissionError = nil
         submitTask?.cancel()
         submitTask = Task {
             defer {
@@ -50,13 +66,19 @@ final class ForgotPasswordPresenter {
             isLoading = true
             do {
                 try await interactor.forgotPassword(email: trimmed)
-                router.close()
+                isCodeSent = true
             } catch is CancellationError {
                 return
             } catch {
                 handleSubmissionError(error)
             }
         }
+    }
+
+    func submitCode() {
+        let trimmedCode = code.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !trimmedCode.isEmpty else { return }
+        router.openResetPassword(token: trimmedCode)
     }
 
     func cancelSubmission() {
