@@ -18,6 +18,7 @@ public struct LiveAuthAssembly: AuthAssembly {
         let presenter = AuthPresenter(interactor: interactor, router: router)
 
         let forgotPasswordAssembly = ForgotPasswordAssembly()
+        let resetPasswordAssembly = ResetPasswordAssembly()
 
         return AnyView(
             AuthView(
@@ -27,6 +28,13 @@ public struct LiveAuthAssembly: AuthAssembly {
                         stackNavigator: stackNavigator,
                         authSessionService: authSessionService,
                         initialEmail: initialEmail
+                    )
+                },
+                makeResetPasswordView: { token in
+                    resetPasswordAssembly.build(
+                        stackNavigator: stackNavigator,
+                        authSessionService: authSessionService,
+                        token: token
                     )
                 }
             )

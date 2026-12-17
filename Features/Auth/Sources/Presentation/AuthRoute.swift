@@ -7,4 +7,5 @@
 
 enum AuthRoute: Hashable, Sendable {
     case forgotPassword(initialEmail: String)
+    case resetPassword(token: String)
 }

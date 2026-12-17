@@ -5,6 +5,7 @@
 //
 
 import SwiftUI
+import AuthInterface
 
 struct AuthView: View {
     @State private var presenter: AuthPresenter
@@ -13,10 +14,16 @@ struct AuthView: View {
     @FocusState private var focusedField: AuthField?
 
     private let makeForgotPasswordView: (String) -> AnyView
+    private let makeResetPasswordView: (String) -> AnyView
 
-    init(presenter: AuthPresenter, makeForgotPasswordView: @escaping (String) -> AnyView ) {
+    init(
+        presenter: AuthPresenter,
+        makeForgotPasswordView: @escaping (String) -> AnyView,
+        makeResetPasswordView: @escaping (String) -> AnyView
+    ) {
         self._presenter = State(initialValue: presenter)
         self.makeForgotPasswordView = makeForgotPasswordView
+        self.makeResetPasswordView = makeResetPasswordView
     }
 
     public var body: some View {
@@ -29,6 +36,9 @@ struct AuthView: View {
         }
         .navigationTitle(presenter.selectedAuthMode.navigationTitle)
         .navigationDestination(for: AuthRoute.self) { route in
+            destination(for: route)
+        }
+        .navigationDestination(for: AuthDeepLinkRoute.self) { route in
             destination(for: route)
         }
         .scrollDismissesKeyboard(.interactively)
@@ -294,6 +304,16 @@ private extension AuthView {
         switch route {
         case .forgotPassword(let initialEmail):
             makeForgotPasswordView(initialEmail)
+        case .resetPassword(let token):
+            makeResetPasswordView(token)
+        }
+    }
+
+    @ViewBuilder
+    func destination(for route: AuthDeepLinkRoute) -> some View {
+        switch route {
+        case .resetPassword(let token):
+            makeResetPasswordView(token)
         }
     }
 }
