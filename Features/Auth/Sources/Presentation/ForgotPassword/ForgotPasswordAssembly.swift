@@ -18,7 +18,11 @@ struct ForgotPasswordAssembly: Sendable {
     ) -> AnyView {
         let interactor = ForgotPasswordInteractor(authSessionService: authSessionService)
         let router = ForgotPasswordRouter(stackNavigator: stackNavigator)
-        let presenter = ForgotPasswordPresenter(interactor: interactor, router: router)
+        let presenter = ForgotPasswordPresenter(
+            interactor: interactor,
+            router: router,
+            initialEmail: initialEmail
+        )
         return AnyView(ForgotPasswordView(presenter: presenter))
     }
 }

@@ -18,4 +18,8 @@ final class ForgotPasswordRouter {
     func close() {
         stackNavigator.pop()
     }
+
+    func openResetPassword(token: String) {
+        stackNavigator.push(AuthRoute.resetPassword(token: token))
+    }
 }
