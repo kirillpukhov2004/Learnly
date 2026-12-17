@@ -6,6 +6,7 @@
 //
 
 import CoreModels
+import AuthenticationInterface
 
 public struct AuthResponseDTO: Decodable, Sendable {
     public let accessToken: String
@@ -14,4 +15,17 @@ public struct AuthResponseDTO: Decodable, Sendable {
     public let expiresAt: String
     public let refreshToken: String
     public let user: UserDTO
+}
+
+extension AuthResponseDTO {
+    public func toAuthTokens() throws -> AuthTokens {
+        guard let expiresAtDate = ISO8601DateParser.parse(expiresAt) else {
+            throw DTOMappingError.invalidData(key: "expiresAt", value: expiresAt)
+        }
+        return AuthTokens(
+            accessToken: accessToken,
+            refreshToken: refreshToken,
+            expiresAt: expiresAtDate
+        )
+    }
 }
