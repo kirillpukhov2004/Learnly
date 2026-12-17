@@ -39,7 +39,7 @@ struct ProfileApp: App {
         updateNameResult: .success(ProfileFixtures.user(name: "Updated User")),
         deleteAvatarResult: .success(ProfileFixtures.user(avatarURL: nil))
     )
-    private let authSessionService: any AuthSessionService = MockAuthSessionService()
+    private let authSessionService: any AuthSessionService = SpyAuthSessionService()
 
     var body: some Scene {
         WindowGroup {
