@@ -67,7 +67,7 @@ struct AuthRepositoryTests {
 
     @Test("Logout still clears local tokens even if server request fails")
     func logoutClearsTokensWhenServerFails() async throws {
-        let tokenStorage = InMemoryAuthTokenStorage(initialTokens: AuthFixtures.defaultTokens)
+        let tokenStorage = InMemoryAuthTokenStorage(initialTokens: AuthFixtures.defaultAuthTokens)
         let apiClient = MockAPIClient { _ in
             throw HTTPClientError.noInternet
         }
@@ -92,7 +92,7 @@ struct AuthRepositoryTests {
             }
             throw APIClientError.server(statusCode: 401, reason: "Invalid email or password.")
         }
-        let tokenStorage = InMemoryAuthTokenStorage(initialTokens: AuthFixtures.defaultTokens)
+        let tokenStorage = InMemoryAuthTokenStorage(initialTokens: AuthFixtures.defaultAuthTokens)
         let sut = makeSUT(apiClient: apiClient, tokenStorage: tokenStorage)
 
         let user = try #require(await sut.restoreSession())
@@ -109,7 +109,7 @@ struct AuthRepositoryTests {
         #expect(endpoint.requiresAuth == false)
 
         let payload = try decodeJSONBody(from: endpoint)
-        #expect(payload == ["refreshToken": AuthFixtures.defaultTokens.refreshToken])
+        #expect(payload == ["refreshToken": AuthFixtures.defaultAuthTokens.refreshToken])
 
         let savedTokens = try #require(await tokenStorage.tokens)
         #expect(savedTokens == AuthFixtures.authenticatedTokens)
@@ -131,7 +131,7 @@ struct AuthRepositoryTests {
 
     @Test("Delete account sends authenticated DELETE and clears local tokens")
     func deleteAccountClearsLocalTokensOnSuccess() async throws {
-        let tokenStorage = InMemoryAuthTokenStorage(initialTokens: AuthFixtures.defaultTokens)
+        let tokenStorage = InMemoryAuthTokenStorage(initialTokens: AuthFixtures.defaultAuthTokens)
         let apiClient = MockAPIClient { _ in Data() }
         let sut = makeSUT(apiClient: apiClient, tokenStorage: tokenStorage)
 
@@ -147,7 +147,7 @@ struct AuthRepositoryTests {
 
     @Test("Delete account failure preserves local tokens and throws")
     func deleteAccountFailurePreservesLocalTokens() async throws {
-        let tokenStorage = InMemoryAuthTokenStorage(initialTokens: AuthFixtures.defaultTokens)
+        let tokenStorage = InMemoryAuthTokenStorage(initialTokens: AuthFixtures.defaultAuthTokens)
         let apiClient = MockAPIClient { _ in
             throw HTTPClientError.noInternet
         }
@@ -156,7 +156,7 @@ struct AuthRepositoryTests {
         await #expect(throws: HTTPClientError.noInternet) {
             try await sut.deleteAccount()
         }
-        #expect(await tokenStorage.tokens == AuthFixtures.defaultTokens)
+        #expect(await tokenStorage.tokens == AuthFixtures.defaultAuthTokens)
         #expect(await tokenStorage.clearCallCount == 0)
     }
 

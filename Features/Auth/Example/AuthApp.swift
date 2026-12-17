@@ -34,7 +34,7 @@ final class ExampleRouter: StackNavigator {
 @main
 struct AuthApp: App {
     private let assembly: any AuthAssembly = LiveAuthAssembly()
-    private let authSessionService: any AuthSessionService = MockAuthSessionService()
+    private let authSessionService: any AuthSessionService = SpyAuthSessionService()
 
     @State var router = ExampleRouter()
 
