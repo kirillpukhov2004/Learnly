@@ -86,7 +86,7 @@ struct ProfilePresenterTests {
             fetchProfileResult: .failure(HTTPClientError.authenticationRequired),
             fetchContinueWatchingResult: .success([])
         )
-        let authService = MockAuthSessionService()
+        let authService = SpyAuthSessionService()
         let sut = makeSUT(profileRepository: repository, authSessionService: authService)
 
         await sut.loadIfNeeded()
@@ -105,7 +105,7 @@ struct ProfilePresenterTests {
             fetchProfileResult: .failure(HTTPClientError.noInternet),
             fetchContinueWatchingResult: .success([])
         )
-        let authService = MockAuthSessionService()
+        let authService = SpyAuthSessionService()
         let sut = makeSUT(profileRepository: repository, authSessionService: authService)
 
         await sut.loadIfNeeded()
@@ -218,7 +218,7 @@ struct ProfilePresenterTests {
             fetchProfileResult: .success(user),
             fetchContinueWatchingResult: .success([])
         )
-        let authService = MockAuthSessionService(
+        let authService = SpyAuthSessionService(
             deleteAccountError: HTTPClientError.noInternet
         )
         let sut = makeSUT(profileRepository: repository, authSessionService: authService)
@@ -240,7 +240,7 @@ struct ProfilePresenterTests {
 private extension ProfilePresenterTests {
     func makeSUT(
         profileRepository: MockProfileRepository,
-        authSessionService: MockAuthSessionService = MockAuthSessionService(),
+        authSessionService: SpyAuthSessionService = SpyAuthSessionService(),
         externalRouter: MockProfileExternalRouter = MockProfileExternalRouter()
     ) -> ProfilePresenter {
         let interactor = ProfileInteractor(
