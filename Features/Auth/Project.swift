@@ -10,6 +10,7 @@ import ProjectDescriptionHelpers
 
 let project = Project.feature(
     name: "Auth",
+    hasTesting: false,
     interfaceDependencies: [
         .coreInterface("Authentication")
     ],

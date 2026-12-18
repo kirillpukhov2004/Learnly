@@ -11,6 +11,14 @@ private enum Config {
     static let bundlePrefix = "com.pukhau.learnly"
     static let destinations: Destinations = [.iPhone, .iPad]
     static let deploymentTargets: DeploymentTargets = .iOS("17.0")
+
+    static let settings: Settings = .settings(
+        base: [
+            "SWIFT_VERSION": "6",
+            "SWIFT_STRICT_CONCURRENCY": "complete",
+            "SWIFT_UPCOMING_FEATURE_EXISTENTIAL_ANY": "YES"
+        ]
+    )
 }
 
 public extension Project {
@@ -18,6 +26,8 @@ public extension Project {
     static func feature(
         name: String,
         hasResources: Bool = false,
+        hasTesting: Bool = true,
+        hasTests: Bool = true,
         interfaceDependencies: [TargetDependency] = [],
         dependencies: [TargetDependency] = [],
         testingDependencies: [TargetDependency] = [],
@@ -25,6 +35,7 @@ public extension Project {
         exampleDependencies: [TargetDependency] = []
     ) -> Project {
         let slug = name.lowercased()
+        let testingDependency: [TargetDependency] = hasTesting ? [.target(name: "\(name)Testing")] : []
 
         let interface: Target = .target(
             name: "\(name)Interface",
@@ -47,29 +58,6 @@ public extension Project {
             dependencies: [.target(name: "\(name)Interface")] + dependencies
         )
 
-        let testing: Target = .target(
-            name: "\(name)Testing",
-            destinations: Config.destinations,
-            product: .staticFramework,
-            bundleId: "\(Config.bundlePrefix).feature.\(slug).testing",
-            deploymentTargets: Config.deploymentTargets,
-            sources: ["Testing/**"],
-            dependencies: [.target(name: "\(name)Interface")] + testingDependencies
-        )
-
-        let tests: Target = .target(
-            name: "\(name)Tests",
-            destinations: Config.destinations,
-            product: .unitTests,
-            bundleId: "\(Config.bundlePrefix).feature.\(slug).tests",
-            deploymentTargets: Config.deploymentTargets,
-            sources: ["Tests/**"],
-            dependencies: [
-                .target(name: name),
-                .target(name: "\(name)Testing"),
-            ] + testingDependencies + testsDependencies
-        )
-
         let example: Target = .target(
             name: "\(name)Example",
             destinations: Config.destinations,
@@ -78,11 +66,43 @@ public extension Project {
             deploymentTargets: Config.deploymentTargets,
             infoPlist: .extendingDefault(with: ["UILaunchScreen": [:]]),
             sources: ["Example/**"],
-            dependencies: [
-                .target(name: name),
-                .target(name: "\(name)Testing"),
-            ] + exampleDependencies
+            dependencies: [.target(name: name)] + testingDependency + exampleDependencies
         )
+
+        var targets = [interface, source]
+
+        if hasTesting {
+            targets.append(
+                .target(
+                    name: "\(name)Testing",
+                    destinations: Config.destinations,
+                    product: .staticFramework,
+                    bundleId: "\(Config.bundlePrefix).feature.\(slug).testing",
+                    deploymentTargets: Config.deploymentTargets,
+                    sources: ["Testing/**"],
+                    dependencies: [.target(name: "\(name)Interface")] + testingDependencies
+                )
+            )
+        }
+
+        if hasTests {
+            targets.append(
+                .target(
+                    name: "\(name)Tests",
+                    destinations: Config.destinations,
+                    product: .unitTests,
+                    bundleId: "\(Config.bundlePrefix).feature.\(slug).tests",
+                    deploymentTargets: Config.deploymentTargets,
+                    sources: ["Tests/**"],
+                    dependencies: [.target(name: name)]
+                        + testingDependency
+                        + testingDependencies
+                        + testsDependencies
+                )
+            )
+        }
+
+        targets.append(example)
 
         return Project(
             name: name,
@@ -95,19 +115,23 @@ public extension Project {
                     )
                 )
             ),
-            targets: [interface, source, testing, tests, example]
+            settings: Config.settings,
+            targets: targets
         )
     }
 
     // MARK: - 2. Core Service (4 targets: Interface + Source + Testing + Tests)
     static func coreService(
         name: String,
+        hasTesting: Bool = true,
+        hasTests: Bool = true,
         interfaceDependencies: [TargetDependency] = [],
         dependencies: [TargetDependency] = [],
         testingDependencies: [TargetDependency] = [],
         testsDependencies: [TargetDependency] = []
     ) -> Project {
         let slug = name.lowercased()
+        let testingDependency: [TargetDependency] = hasTesting ? [.target(name: "\(name)Testing")] : []
 
         let interface: Target = .target(
             name: "\(name)Interface",
@@ -129,40 +153,51 @@ public extension Project {
             dependencies: [.target(name: "\(name)Interface")] + dependencies
         )
 
-        let testing: Target = .target(
-            name: "\(name)Testing",
-            destinations: Config.destinations,
-            product: .staticFramework,
-            bundleId: "\(Config.bundlePrefix).core.\(slug).testing",
-            deploymentTargets: Config.deploymentTargets,
-            sources: ["Testing/**"],
-            dependencies: [.target(name: "\(name)Interface")] + testingDependencies
-        )
+        var targets = [interface, source]
 
-        let tests: Target = .target(
-            name: "\(name)Tests",
-            destinations: Config.destinations,
-            product: .unitTests,
-            bundleId: "\(Config.bundlePrefix).core.\(slug).tests",
-            deploymentTargets: Config.deploymentTargets,
-            sources: ["Tests/**"],
-            dependencies: [
-                .target(name: name),
-                .target(name: "\(name)Interface"),
-                .target(name: "\(name)Testing"),
-            ] + testingDependencies + testsDependencies
-        )
+        if hasTesting {
+            targets.append(
+                .target(
+                    name: "\(name)Testing",
+                    destinations: Config.destinations,
+                    product: .staticFramework,
+                    bundleId: "\(Config.bundlePrefix).core.\(slug).testing",
+                    deploymentTargets: Config.deploymentTargets,
+                    sources: ["Testing/**"],
+                    dependencies: [.target(name: "\(name)Interface")] + testingDependencies
+                )
+            )
+        }
+
+        if hasTests {
+            targets.append(
+                .target(
+                    name: "\(name)Tests",
+                    destinations: Config.destinations,
+                    product: .unitTests,
+                    bundleId: "\(Config.bundlePrefix).core.\(slug).tests",
+                    deploymentTargets: Config.deploymentTargets,
+                    sources: ["Tests/**"],
+                    dependencies: [.target(name: name), .target(name: "\(name)Interface")]
+                        + testingDependency
+                        + testingDependencies
+                        + testsDependencies
+                )
+            )
+        }
 
         return Project(
             name: name,
-            targets: [interface, source, testing, tests]
+            settings: Config.settings,
+            targets: targets
         )
     }
 
-    // MARK: - 3. Core Library (Stateless: Source + Tests + optional Example catalog)
+    // MARK: - 3. Core Library (Stateless: Source + optional Tests + optional Example catalog)
     static func coreLibrary(
         name: String,
         hasResources: Bool = false,
+        hasTests: Bool = true,
         hasExample: Bool = false,
         dependencies: [TargetDependency] = []
     ) -> Project {
@@ -179,17 +214,21 @@ public extension Project {
             dependencies: dependencies
         )
 
-        let tests: Target = .target(
-            name: "\(name)Tests",
-            destinations: Config.destinations,
-            product: .unitTests,
-            bundleId: "\(Config.bundlePrefix).core.\(slug).tests",
-            deploymentTargets: Config.deploymentTargets,
-            sources: ["Tests/**"],
-            dependencies: [.target(name: name)]
-        )
+        var targets = [source]
 
-        var targets = [source, tests]
+        if hasTests {
+            targets.append(
+                .target(
+                    name: "\(name)Tests",
+                    destinations: Config.destinations,
+                    product: .unitTests,
+                    bundleId: "\(Config.bundlePrefix).core.\(slug).tests",
+                    deploymentTargets: Config.deploymentTargets,
+                    sources: ["Tests/**"],
+                    dependencies: [.target(name: name)]
+                )
+            )
+        }
 
         if hasExample {
             targets.append(
@@ -206,6 +245,10 @@ public extension Project {
             )
         }
 
-        return Project(name: name, targets: targets)
+        return Project(
+            name: name,
+            settings: Config.settings,
+            targets: targets
+        )
     }
 }

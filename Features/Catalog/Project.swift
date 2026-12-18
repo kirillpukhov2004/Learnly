@@ -20,6 +20,10 @@ let project = Project.feature(
     testingDependencies: [
         .core("CoreModels")
     ],
+    testsDependencies: [
+        .coreInterface("Networking"),
+        .coreTesting("Networking")
+    ],
     exampleDependencies: [
         .core("CoreModels")
     ]
