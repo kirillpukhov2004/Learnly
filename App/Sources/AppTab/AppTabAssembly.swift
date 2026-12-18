@@ -9,6 +9,5 @@ import SwiftUI
 
 protocol AppTabAssembly: Sendable {
     @MainActor
-    func build(container: AppContainer) -> AnyView
+    func build(container: any AppContainer) -> AnyView
 }
-

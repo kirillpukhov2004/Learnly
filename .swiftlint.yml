@@ -1,6 +1,7 @@
 included: 
-    - Learnly
-    - Packages
+    - App
+    - Features
+    - Core
 excluded:
     - Derived
     - DerivedData

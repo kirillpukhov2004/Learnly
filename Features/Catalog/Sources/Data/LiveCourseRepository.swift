@@ -61,7 +61,11 @@ public final class LiveCourseRepository: CourseRepository {
         return try await apiClient.data(CoursesEndpoint.updateLessonProgress(lessonID: lessonID.uuidString, dto))
     }
 
-    public func makeCourseSummariesPaginator(category: String?, search: String?, limit: Int) -> any CourseSummariesPaginator {
+    public func makeCourseSummariesPaginator(
+        category: String?,
+        search: String?,
+        limit: Int
+    ) -> any CourseSummariesPaginator {
         return LiveCourseSummariesPaginator(repository: self, category: category, search: search, limit: limit)
     }
 }

@@ -19,7 +19,9 @@ public actor MockProfileRepository: ProfileRepository {
 
     public init(
         fetchProfileResult: Result<User, any Error> = .success(ProfileFixtures.defaultUser),
-        fetchContinueWatchingResult: Result<[ContinueWatching], any Error> = .success([ProfileFixtures.defaultContinueWatching]),
+        fetchContinueWatchingResult: Result<[ContinueWatching], any Error> = .success(
+            [ProfileFixtures.defaultContinueWatching]
+        ),
         updateNameResult: Result<User, any Error> = .failure(HTTPClientError.invalidResponse),
         uploadAvatarResult: Result<User, any Error> = .failure(HTTPClientError.invalidResponse),
         deleteAvatarResult: Result<User, any Error> = .failure(HTTPClientError.invalidResponse)

@@ -13,7 +13,6 @@ import AuthenticationInterface
 import AuthenticationTesting
 import NetworkingInterface
 
-
 @Suite
 @MainActor
 struct AuthPresenterTests {
