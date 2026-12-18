@@ -9,10 +9,10 @@ import Foundation
 import AuthenticationInterface
 
 public enum AuthFixtures {
-    public static func tokens(
-        accessToken: String = "a",
-        refreshToken: String = "r",
-        expiresAt: String = "2026-12-01T12:00:00Z"
+    public static func authTokens(
+        accessToken: String,
+        refreshToken: String,
+        expiresAt: Date
     ) -> AuthTokens {
         AuthTokens(
             accessToken: accessToken,
@@ -21,12 +21,16 @@ public enum AuthFixtures {
         )
     }
 
-    public static let defaultTokens = tokens()
+    public static let defaultAuthTokens = authTokens(
+        accessToken: "a",
+        refreshToken: "r",
+        expiresAt: ISO8601DateFormatter().date(from: "2026-12-01T13:00:00Z")!
+    )
 
-    public static let authenticatedTokens = tokens(
+    public static let authenticatedTokens = authTokens(
         accessToken: "access-123",
         refreshToken: "refresh-456",
-        expiresAt: "2026-12-01T13:00:00Z"
+        expiresAt: ISO8601DateFormatter().date(from: "2026-12-01T13:00:00Z")!
     )
 
     public static let authResponseData = Data("""
