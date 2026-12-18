@@ -24,6 +24,10 @@ final class AuthInteractor {
         try await authSessionService.signUp(email: email, password: password, name: name)
     }
 
+    func resetPassword(newPassword: String) async throws {
+        try await authSessionService.resetPassword(token: "", newPassword: newPassword)
+    }
+
     func consumeNotice() async -> AuthNotice? {
         await authSessionService.consumeNotice()
     }

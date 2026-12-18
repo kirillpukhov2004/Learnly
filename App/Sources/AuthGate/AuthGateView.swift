@@ -24,18 +24,23 @@ struct AuthGateView: View {
     }
 
     var body: some View {
-        Group {
-            switch presenter.state {
-            case .loading:
-                ProgressView()
-            case .unauthenticated:
-                makeAuthView()
-            case .authenticated:
-                makeAppTabView()
+        NavigationStack(path: $presenter.path) {
+            Group {
+                switch presenter.state {
+                case .loading:
+                    ProgressView()
+                case .unauthenticated:
+                    makeAuthView()
+                case .authenticated:
+                    makeAppTabView()
+                }
             }
         }
         .task {
             await presenter.task()
+        }
+        .onOpenURL { url in
+            presenter.handleOpenURL(url)
         }
     }
 }

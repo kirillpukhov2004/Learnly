@@ -6,5 +6,6 @@
 //
 
 public enum AuthNotice: Equatable, Sendable {
+    case resettingPassword
     case accountDeleted
 }
