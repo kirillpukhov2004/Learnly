@@ -32,6 +32,17 @@ struct AuthGateView: View {
                 makeAuthView()
             case .authenticated:
                 makeAppTabView()
+            case .restoreFailed(let message):
+                ContentUnavailableView {
+                    Label("Connection Error", systemImage: "wifi.exclamationmark")
+                } description: {
+                    Text(message)
+                } actions: {
+                    Button("Retry") {
+                        Task { await presenter.retryRestoreSession() }
+                    }
+                    .buttonStyle(.borderedProminent)
+                }
             }
         }
         .task {

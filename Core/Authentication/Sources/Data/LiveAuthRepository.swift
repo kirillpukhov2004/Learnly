@@ -33,7 +33,8 @@ public final class LiveAuthRepository: AuthRepository {
             let dto = RefreshTokenRequestDTO(refreshToken: tokens.refreshToken)
             return try await authenticate(endpoint: .refresh(dto))
         } catch {
-            if case APIClientError.server(statusCode: 401, _) = error {
+            if case APIClientError.server(statusCode: let statusCode, _) = error,
+               [400, 401, 403].contains(statusCode) {
                 try? await clearSession()
             }
 

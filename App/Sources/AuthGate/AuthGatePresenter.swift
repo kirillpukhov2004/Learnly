@@ -29,4 +29,8 @@ final class AuthGatePresenter {
         }
         await restore
     }
+
+    func retryRestoreSession() async {
+        await interactor.restoreSession()
+    }
 }

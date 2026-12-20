@@ -7,6 +7,7 @@
 
 import Foundation
 import AuthenticationInterface
+import NetworkingInterface
 
 public final actor LiveAuthSessionService: AuthSessionService {
     private let repository: any AuthRepository
@@ -36,15 +37,22 @@ public final actor LiveAuthSessionService: AuthSessionService {
     // MARK: - Authentication
 
     public func restoreSession() async {
+        updateState(.loading)
         do {
             if let user = try await repository.restoreSession() {
                 updateState(.authenticated(user))
             } else {
                 updateState(.unauthenticated)
             }
+        } catch is CancellationError {
+            return
         } catch {
-            print(error.localizedDescription)
-            updateState(.unauthenticated)
+            if isAuthenticationFailure(error) {
+                try? await repository.clearSession()
+                updateState(.unauthenticated)
+            } else {
+                updateState(.restoreFailed(error.localizedDescription))
+            }
         }
     }
 
@@ -93,5 +101,15 @@ public final actor LiveAuthSessionService: AuthSessionService {
 
     private func removeContinuation(with id: UUID) {
         continuations[id] = nil
+    }
+
+    private func isAuthenticationFailure(_ error: any Error) -> Bool {
+        if case HTTPClientError.authenticationRequired = error {
+            return true
+        }
+        if case APIClientError.server(statusCode: let statusCode, _) = error {
+            return [400, 401, 403].contains(statusCode)
+        }
+        return false
     }
 }

@@ -11,4 +11,5 @@ public enum AuthSessionState: Equatable, Sendable {
     case loading
     case unauthenticated
     case authenticated(User)
+    case restoreFailed(String)
 }
