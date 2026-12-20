@@ -56,7 +56,7 @@ public final class LiveCourseRepository: CourseRepository {
     }
 
     public func updateLessonProgress(for lessonID: UUID, position: Duration, completed: Bool) async throws {
-        let positionSec = Int(position.formatted(.time(pattern: .minuteSecond))) ?? 0
+        let positionSec = max(0, Int(position.components.seconds))
         let dto = UpdateLessonProgressRequestDTO(positionSec: positionSec, completed: completed)
         return try await apiClient.data(CoursesEndpoint.updateLessonProgress(lessonID: lessonID.uuidString, dto))
     }

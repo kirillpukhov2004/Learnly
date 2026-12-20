@@ -167,11 +167,16 @@ struct LiveCourseRepositoryTests {
 
     @Test("updateLessonProgress sends PUT request with expected path and JSON payload")
     func updateLessonProgressSendsExpectedEndpoint() async throws {
+        struct UpdateLessonProgressPayload: Decodable {
+            let positionSec: Int
+            let completed: Bool
+        }
+
         let lessonID = try #require(UUID(uuidString: "00000000-0000-4000-8000-000000001001"))
         let apiClient = MockAPIClient { _ in Data() }
         let sut = LiveCourseRepository(apiClient: apiClient)
 
-        try await sut.updateLessonProgress(for: lessonID, position: .seconds(0), completed: true)
+        try await sut.updateLessonProgress(for: lessonID, position: .seconds(125), completed: true)
 
         let endpoint = try #require(await apiClient.receivedEndpoints.first)
         #expect(endpoint.path == "api/v1/lessons/\(lessonID.uuidString)/progress")
@@ -184,11 +189,9 @@ struct LiveCourseRepositoryTests {
             return
         }
         let bodyData = try encoder.encode(parameters)
-        let decoded = try JSONDecoder().decode([String: Int].self, from: bodyData)
-        #expect(decoded["positionSec"] == 0)
-
-        let rawJSON = try #require(try JSONSerialization.jsonObject(with: bodyData) as? [String: Any])
-        #expect(rawJSON["completed"] as? Bool == true)
+        let payload = try JSONDecoder().decode(UpdateLessonProgressPayload.self, from: bodyData)
+        #expect(payload.positionSec == 125)
+        #expect(payload.completed == true)
     }
 
     @Test("makeCourseSummariesPaginator wires repository and query filters")
