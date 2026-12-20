@@ -25,24 +25,14 @@ extension UserDTO {
             throw DTOMappingError.invalidData(key: "id", value: id)
         }
 
-        let parsedCreatedAt: Date?
-        if let createdAt {
-            guard let date = ISO8601DateParser.parse(createdAt) else {
-                throw DTOMappingError.invalidData(key: "createdAt", value: createdAt)
-            }
-            parsedCreatedAt = date
-        } else {
-            parsedCreatedAt = nil
-        }
-
         return User(
             id: id,
             email: email,
             name: displayName,
-            avatarURL: APIURLResolver.resolve(avatarUrl, baseURL: baseURL),
+            avatarURL: APIURLResolver.optionalURL(avatarUrl, baseURL: baseURL),
             isPasswordSet: hasPassword,
             isGitHubLinked: githubLinked,
-            createdAt: parsedCreatedAt
+            createdAt: ISO8601DateParser.optionalDate(createdAt)
         )
     }
 }

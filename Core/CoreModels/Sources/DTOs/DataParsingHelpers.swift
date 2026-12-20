@@ -21,6 +21,14 @@ public enum ISO8601DateParser {
         standard.formatOptions = [.withInternetDateTime]
         return standard.date(from: string)
     }
+
+    public static func optionalDate(_ value: String?) -> Date? {
+        guard let trimmed = value?.trimmingCharacters(in: .whitespacesAndNewlines),
+              !trimmed.isEmpty else {
+            return nil
+        }
+        return parse(trimmed)
+    }
 }
 
 // MARK: - APIURLResolver
@@ -28,9 +36,14 @@ public enum ISO8601DateParser {
 public enum APIURLResolver {
     public static func resolve(_ value: String?, baseURL: URL) -> URL? {
         guard let trimmed = value?.trimmingCharacters(in: .whitespacesAndNewlines),
-              !trimmed.isEmpty else {
+              !trimmed.isEmpty,
+              URL(string: trimmed, encodingInvalidCharacters: false) != nil else {
             return nil
         }
         return URL(string: trimmed, relativeTo: baseURL)?.absoluteURL
+    }
+
+    public static func optionalURL(_ value: String?, baseURL: URL) -> URL? {
+        resolve(value, baseURL: baseURL)
     }
 }

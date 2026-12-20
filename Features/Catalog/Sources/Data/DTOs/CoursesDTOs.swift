@@ -24,29 +24,15 @@ extension CourseSummaryDTO {
     func toDomain(baseURL: URL) throws -> CourseSummary {
         guard let uuid = UUID(uuidString: id) else { throw DTOMappingError.invalidData(key: "id", value: id) }
 
-        var coverURL: URL?
-        if let trimmed = coverUrl?.trimmingCharacters(in: .whitespacesAndNewlines), !trimmed.isEmpty {
-            guard let resolved = APIURLResolver.resolve(trimmed, baseURL: baseURL) else {
-                throw DTOMappingError.invalidData(key: "coverUrl", value: trimmed)
-            }
-            coverURL = resolved
-        }
-
-        var createdAtDate: Date?
-        if let createdAt {
-            createdAtDate = ISO8601DateParser.parse(createdAt)
-            guard createdAtDate != nil else { throw DTOMappingError.invalidData(key: "createdAt", value: createdAt) }
-        }
-
         return CourseSummary(
             id: uuid,
             title: title,
             description: description,
             category: CourseCategory(rawValue: category),
-            coverURL: coverURL,
+            coverURL: APIURLResolver.optionalURL(coverUrl, baseURL: baseURL),
             lessonsCount: lessonsCount,
             totalDuration: Duration.seconds(totalDurationSec),
-            createdAt: createdAtDate,
+            createdAt: ISO8601DateParser.optionalDate(createdAt)
         )
     }
 }
@@ -65,18 +51,6 @@ extension CourseDetailDTO {
     func toDomain(baseURL: URL) throws -> CourseDetails {
         guard let uuid = UUID(uuidString: id) else { throw DTOMappingError.invalidData(key: "id", value: id) }
 
-        var coverURL: URL?
-        if let coverUrl {
-            coverURL = APIURLResolver.resolve(coverUrl, baseURL: baseURL)
-            guard coverURL != nil else { throw DTOMappingError.invalidData(key: "coverUrl", value: coverUrl) }
-        }
-
-        var createdAtDate: Date?
-        if let createdAt {
-            createdAtDate = ISO8601DateParser.parse(createdAt)
-            guard createdAtDate != nil else { throw DTOMappingError.invalidData(key: "createdAt", value: createdAt) }
-        }
-
         let convertedLessons = try lessons.map { try $0.toDomain(baseURL: baseURL) }
 
         return CourseDetails(
@@ -84,8 +58,8 @@ extension CourseDetailDTO {
             title: title,
             description: description,
             category: CourseCategory(rawValue: category),
-            coverURL: coverURL,
-            createdAt: createdAtDate,
+            coverURL: APIURLResolver.optionalURL(coverUrl, baseURL: baseURL),
+            createdAt: ISO8601DateParser.optionalDate(createdAt),
             lessons: convertedLessons
         )
     }
@@ -138,21 +112,11 @@ extension LessonProgressDTO {
             throw DTOMappingError.invalidData(key: "lessonId", value: lessonId)
         }
 
-        let updatedAtDate: Date?
-        if let updatedAt {
-            guard let parsed = ISO8601DateParser.parse(updatedAt) else {
-                throw DTOMappingError.invalidData(key: "updatedAt", value: updatedAt)
-            }
-            updatedAtDate = parsed
-        } else {
-            updatedAtDate = nil
-        }
-
         return Lesson.Progress(
             lessonID: lessonUUID,
             position: .seconds(positionSec),
             isCompleted: completed,
-            updatedAt: updatedAtDate
+            updatedAt: ISO8601DateParser.optionalDate(updatedAt)
         )
     }
 }

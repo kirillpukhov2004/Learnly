@@ -32,6 +32,40 @@ struct LiveProfileRepositoryTests {
         #expect(item.courseID == UUID(uuidString: validCourseID))
         #expect(item.lessonTitle == "Valid Lesson")
     }
+
+    @Test("fetchContinueWatching maps invalid optional URL and date fields to nil")
+    func fetchContinueWatchingInvalidOptionalFieldsMapToNil() async throws {
+        let lessonID = "00000000-0000-4000-8000-000000000010"
+        let courseID = "00000000-0000-4000-8000-000000000020"
+        let payload = Data("""
+        [
+          {
+            "lessonId": "\(lessonID)",
+            "lessonTitle": "Optional Fields",
+            "lessonPosition": 1,
+            "durationSec": 120,
+            "hlsUrl": "not a valid url",
+            "courseId": "\(courseID)",
+            "courseTitle": "Swift",
+            "coverUrl": "   ",
+            "positionSec": 30,
+            "completed": false,
+            "updatedAt": "invalid-date"
+          }
+        ]
+        """.utf8)
+
+        let apiClient = MockAPIClient { _ in payload }
+        let sut = LiveProfileRepository(apiClient: apiClient)
+
+        let items = try await sut.fetchContinueWatching()
+
+        #expect(items.count == 1)
+        let item = try #require(items.first)
+        #expect(item.hlsURL == nil)
+        #expect(item.coverURL == nil)
+        #expect(item.updatedAt == nil)
+    }
 }
 
 private extension LiveProfileRepositoryTests {

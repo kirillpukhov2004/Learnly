@@ -33,28 +33,18 @@ extension ContinueWatchingDTO {
             throw DTOMappingError.invalidData(key: "courseId", value: courseId)
         }
 
-        let parsedUpdatedAt: Date?
-        if let updatedAt {
-            guard let date = ISO8601DateParser.parse(updatedAt) else {
-                throw DTOMappingError.invalidData(key: "updatedAt", value: updatedAt)
-            }
-            parsedUpdatedAt = date
-        } else {
-            parsedUpdatedAt = nil
-        }
-
         return ContinueWatching(
             lessonID: lessonUUID,
             lessonTitle: lessonTitle,
             lessonPosition: lessonPosition,
             durationSeconds: durationSec,
-            hlsURL: APIURLResolver.resolve(hlsUrl, baseURL: baseURL),
+            hlsURL: APIURLResolver.optionalURL(hlsUrl, baseURL: baseURL),
             courseID: courseUUID,
             courseTitle: courseTitle,
-            coverURL: APIURLResolver.resolve(coverUrl, baseURL: baseURL),
+            coverURL: APIURLResolver.optionalURL(coverUrl, baseURL: baseURL),
             positionSeconds: positionSec,
             isCompleted: completed,
-            updatedAt: parsedUpdatedAt
+            updatedAt: ISO8601DateParser.optionalDate(updatedAt)
         )
     }
 }

@@ -225,4 +225,54 @@ struct LiveCourseRepositoryTests {
             URLQueryItem(name: "search", value: "UI")
         ])
     }
+
+    @Test("Invalid or empty coverUrl and createdAt map to nil in summaries and details")
+    func invalidOptionalFieldsMapToNil() async throws {
+        let courseID = try #require(UUID(uuidString: "00000000-0000-4000-8000-000000000101"))
+        let secondID = try #require(UUID(uuidString: "00000000-0000-4000-8000-000000000102"))
+        let pageJSON = """
+        {
+          "items": [
+            {
+              "id": "\(courseID.uuidString)", "title": "Empty Cover", "description": "Desc",
+              "category": "iOS", "coverUrl": "", "lessonsCount": 1,
+              "totalDurationSec": 60, "createdAt": "bad-date"
+            },
+            {
+              "id": "\(secondID.uuidString)", "title": "Invalid Cover", "description": "Desc",
+              "category": "iOS", "coverUrl": "not a valid url", "lessonsCount": 1,
+              "totalDurationSec": 60, "createdAt": "   "
+            }
+          ],
+          "nextCursor": null
+        }
+        """
+        let pageClient = MockAPIClient { _ in Data(pageJSON.utf8) }
+        let pageSUT = LiveCourseRepository(apiClient: pageClient)
+
+        let page = try await pageSUT.fetchCourseSummariesPage(category: nil, search: nil, limit: 10, cursor: nil)
+        #expect(page.items.count == 2)
+        #expect(page.items[0].coverURL == nil)
+        #expect(page.items[0].createdAt == nil)
+        #expect(page.items[1].coverURL == nil)
+        #expect(page.items[1].createdAt == nil)
+
+        let detailJSON = """
+        {
+          "id": "\(courseID.uuidString)",
+          "title": "Empty Cover",
+          "description": "Desc",
+          "category": "iOS",
+          "coverUrl": "",
+          "createdAt": "bad-date",
+          "lessons": []
+        }
+        """
+        let detailClient = MockAPIClient { _ in Data(detailJSON.utf8) }
+        let detailSUT = LiveCourseRepository(apiClient: detailClient)
+
+        let details = try #require(try await detailSUT.fetchCourseDetails(with: courseID))
+        #expect(details.coverURL == nil)
+        #expect(details.createdAt == nil)
+    }
 }
