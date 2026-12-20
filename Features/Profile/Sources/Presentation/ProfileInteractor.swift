@@ -11,6 +11,11 @@ import NetworkingInterface
 import ProfileInterface
 import AuthenticationInterface
 
+struct ProfileLoadResult: Sendable {
+    let user: User
+    let continueWatchingResult: Result<[ContinueWatching], any Error>
+}
+
 final class ProfileInteractor: Sendable {
     private let profileRepository: any ProfileRepository
     private let authSessionService: any AuthSessionService
@@ -26,10 +31,26 @@ final class ProfileInteractor: Sendable {
         self.avatarImageProcessor = avatarImageProcessor
     }
 
-    func loadProfileData() async throws -> (User, [ContinueWatching]) {
+    func loadProfileData() async throws -> ProfileLoadResult {
         async let user = profileRepository.fetchProfile()
-        async let continueWatching = profileRepository.fetchContinueWatching()
-        return try await (user, continueWatching)
+        async let continueWatchingResult = fetchContinueWatchingResult()
+        let loadedUser = try await user
+        let loadedContinueWatching = await continueWatchingResult
+        if case .failure(let error) = loadedContinueWatching, error is CancellationError {
+            throw error
+        }
+        return ProfileLoadResult(
+            user: loadedUser,
+            continueWatchingResult: loadedContinueWatching
+        )
+    }
+
+    func fetchContinueWatchingResult() async -> Result<[ContinueWatching], any Error> {
+        do {
+            return .success(try await profileRepository.fetchContinueWatching())
+        } catch {
+            return .failure(error)
+        }
     }
 
     func updateName(_ name: String) async throws -> User {
@@ -61,5 +82,9 @@ final class ProfileInteractor: Sendable {
 
     func deleteAccount() async throws {
         try await authSessionService.deleteAccount()
+    }
+
+    func invalidateSession() async {
+        await authSessionService.invalidateSession()
     }
 }

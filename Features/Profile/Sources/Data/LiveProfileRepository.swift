@@ -24,7 +24,9 @@ public final class LiveProfileRepository: ProfileRepository {
 
     public func fetchContinueWatching() async throws -> [ContinueWatching] {
         let dtos: [ContinueWatchingDTO] = try await apiClient.data(ProfileEndpoint.progress)
-        return try dtos.map { try $0.toDomain(baseURL: apiClient.baseURL) }
+        return dtos.compactMap { dto in
+            try? dto.toDomain(baseURL: apiClient.baseURL)
+        }
     }
 
     public func updateName(_ name: String) async throws -> User {

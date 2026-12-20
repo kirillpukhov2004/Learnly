@@ -26,7 +26,8 @@ let project = Project.feature(
     ],
     testsDependencies: [
         .coreInterface("Authentication"),
-        .coreTesting("Authentication")
+        .coreTesting("Authentication"),
+        .coreTesting("Networking")
     ],
     exampleDependencies: [
         .core("CoreModels"),

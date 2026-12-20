@@ -13,9 +13,14 @@ import ProfileInterface
 
 // MARK: - State Types
 
+enum ContinueWatchingSectionState: Equatable {
+    case loaded([ContinueWatching])
+    case error(String)
+}
+
 struct ProfileContent: Equatable {
     var user: User
-    var continueWatching: [ContinueWatching]
+    var continueWatching: ContinueWatchingSectionState
 }
 
 enum ProfileViewState: Equatable {
@@ -124,15 +129,32 @@ extension ProfilePresenter {
 
     func refresh() async {
         do {
-            let (user, items) = try await interactor.loadProfileData()
-            state = .loaded(ProfileContent(user: user, continueWatching: items))
+            let result = try await interactor.loadProfileData()
+            state = .loaded(makeProfileContent(from: result))
+            if case .failure(let error) = result.continueWatchingResult {
+                await handleAuthErrorIfNeeded(error)
+            }
         } catch {
             if shouldIgnoreError(error) { return }
+            await handleAuthErrorIfNeeded(error)
             if case .loaded = state {
                 alertMessage = userFacingMessage(for: error)
             } else {
                 state = .error(userFacingMessage(for: error))
             }
+        }
+    }
+
+    func retryContinueWatching() async {
+        guard case .loaded = state else { return }
+        let result = await interactor.fetchContinueWatchingResult()
+        switch result {
+        case .success(let items):
+            updateContinueWatching(.loaded(items))
+        case .failure(let error):
+            if shouldIgnoreError(error) { return }
+            await handleAuthErrorIfNeeded(error)
+            updateContinueWatching(.error(userFacingMessage(for: error)))
         }
     }
 }
@@ -160,6 +182,7 @@ extension ProfilePresenter {
             isEditNameSheetPresented = false
         } catch {
             if shouldIgnoreError(error) { return }
+            await handleAuthErrorIfNeeded(error)
             editNameError = userFacingMessage(for: error)
         }
     }
@@ -199,6 +222,7 @@ extension ProfilePresenter {
             updateUser(updatedUser)
         } catch {
             if shouldIgnoreError(error) { return }
+            await handleAuthErrorIfNeeded(error)
             alertMessage = avatarErrorMessage(for: error)
         }
     }
@@ -213,6 +237,7 @@ extension ProfilePresenter {
             updateUser(updatedUser)
         } catch {
             if shouldIgnoreError(error) { return }
+            await handleAuthErrorIfNeeded(error)
             alertMessage = userFacingMessage(for: error)
         }
     }
@@ -259,6 +284,7 @@ extension ProfilePresenter {
             try await interactor.deleteAccount()
         } catch {
             if shouldIgnoreError(error) { return }
+            await handleAuthErrorIfNeeded(error)
             alertMessage = "Could not delete your account. \(userFacingMessage(for: error))"
         }
     }
@@ -269,12 +295,26 @@ extension ProfilePresenter {
 private extension ProfilePresenter {
     func fetchInitialData() async {
         do {
-            let (user, items) = try await interactor.loadProfileData()
-            state = .loaded(ProfileContent(user: user, continueWatching: items))
+            let result = try await interactor.loadProfileData()
+            state = .loaded(makeProfileContent(from: result))
+            if case .failure(let error) = result.continueWatchingResult {
+                await handleAuthErrorIfNeeded(error)
+            }
         } catch {
             if shouldIgnoreError(error) { return }
+            await handleAuthErrorIfNeeded(error)
             state = .error(userFacingMessage(for: error))
         }
+    }
+
+    func makeProfileContent(from result: ProfileLoadResult) -> ProfileContent {
+        let sectionState: ContinueWatchingSectionState = switch result.continueWatchingResult {
+        case .success(let items):
+            .loaded(items)
+        case .failure(let error):
+            .error(userFacingMessage(for: error))
+        }
+        return ProfileContent(user: result.user, continueWatching: sectionState)
     }
 
     func updateUser(_ updatedUser: User) {
@@ -283,10 +323,20 @@ private extension ProfilePresenter {
         state = .loaded(content)
     }
 
+    func updateContinueWatching(_ sectionState: ContinueWatchingSectionState) {
+        guard case .loaded(var content) = state else { return }
+        content.continueWatching = sectionState
+        state = .loaded(content)
+    }
+
     func shouldIgnoreError(_ error: any Error) -> Bool {
-        if error is CancellationError { return true }
-        if case HTTPClientError.authenticationRequired = error { return true }
-        return false
+        error is CancellationError
+    }
+
+    func handleAuthErrorIfNeeded(_ error: any Error) async {
+        if case HTTPClientError.authenticationRequired = error {
+            await interactor.invalidateSession()
+        }
     }
 
     func avatarErrorMessage(for error: any Error) -> String {

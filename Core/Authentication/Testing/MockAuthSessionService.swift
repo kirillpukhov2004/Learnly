@@ -35,6 +35,7 @@ public actor MockAuthSessionService: AuthSessionService {
     public private(set) var signUpCalls: [SignUpCall] = []
     public private(set) var logOutCallCount = 0
     public private(set) var deleteAccountCallCount = 0
+    public private(set) var invalidateSessionCallCount = 0
 
     private var logInHandler: (@Sendable (String, String) async throws -> Void)?
     private var signUpHandler: (@Sendable (String, String, String?) async throws -> Void)?
@@ -105,5 +106,7 @@ public actor MockAuthSessionService: AuthSessionService {
         return pendingNotice
     }
 
-    public func invalidateSession() async {}
+    public func invalidateSession() async {
+        invalidateSessionCallCount += 1
+    }
 }

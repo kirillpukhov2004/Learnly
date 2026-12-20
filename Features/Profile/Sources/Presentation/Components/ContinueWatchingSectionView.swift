@@ -9,9 +9,10 @@ import SwiftUI
 import CoreModels
 
 struct ContinueWatchingSectionView: View {
-    let items: [ContinueWatching]
+    let state: ContinueWatchingSectionState
     let onSelectLesson: (ContinueWatching) -> Void
     let onTapExploreCourses: () -> Void
+    let onRetry: () -> Void
 
     // MARK: - Body
 
@@ -20,25 +21,50 @@ struct ContinueWatchingSectionView: View {
             Text("Continue Watching")
                 .font(.title3.weight(.semibold))
 
-            if items.isEmpty {
-                emptyStateCard
-            } else {
-                ScrollView(.horizontal, showsIndicators: false) {
-                    LazyHStack(spacing: 12) {
-                        ForEach(items) { item in
-                            Button {
-                                onSelectLesson(item)
-                            } label: {
-                                ContinueWatchingCard(item: item)
+            switch state {
+            case .loaded(let items):
+                if items.isEmpty {
+                    emptyStateCard
+                } else {
+                    ScrollView(.horizontal, showsIndicators: false) {
+                        LazyHStack(spacing: 12) {
+                            ForEach(items) { item in
+                                Button {
+                                    onSelectLesson(item)
+                                } label: {
+                                    ContinueWatchingCard(item: item)
+                                }
+                                .buttonStyle(.plain)
                             }
-                            .buttonStyle(.plain)
                         }
+                        .padding(.vertical, 2)
                     }
-                    .padding(.vertical, 2)
                 }
+            case .error(let message):
+                errorStateCard(message: message)
             }
         }
         .frame(maxWidth: .infinity, alignment: .leading)
+    }
+
+    private func errorStateCard(message: String) -> some View {
+        VStack(spacing: 12) {
+            Image(systemName: "exclamationmark.triangle")
+                .font(.title2)
+                .foregroundStyle(.secondary)
+
+            Text(message)
+                .font(.subheadline)
+                .foregroundStyle(.secondary)
+                .multilineTextAlignment(.center)
+
+            Button("Retry", action: onRetry)
+                .buttonStyle(.borderedProminent)
+        }
+        .frame(maxWidth: .infinity)
+        .padding(.vertical, 24)
+        .padding(.horizontal, 16)
+        .background(Color(.secondarySystemGroupedBackground), in: RoundedRectangle(cornerRadius: 16))
     }
 
     private var emptyStateCard: some View {

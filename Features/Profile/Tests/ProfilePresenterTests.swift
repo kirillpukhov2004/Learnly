@@ -31,7 +31,7 @@ struct ProfilePresenterTests {
 
         await sut.loadIfNeeded()
 
-        #expect(sut.state == .loaded(ProfileContent(user: user, continueWatching: [item])))
+        #expect(sut.state == .loaded(ProfileContent(user: user, continueWatching: .loaded([item]))))
     }
 
     @Test("Initial load failure enters error state and reload recovers")
@@ -53,7 +53,67 @@ struct ProfilePresenterTests {
         await repository.setFetchProfileResult(.success(user))
         await sut.reload()
 
-        #expect(sut.state == .loaded(ProfileContent(user: user, continueWatching: [])))
+        #expect(sut.state == .loaded(ProfileContent(user: user, continueWatching: .loaded([]))))
+    }
+
+    @Test("Continue watching failure keeps profile loaded and retryContinueWatching recovers")
+    func continueWatchingFailureAndRetry() async {
+        let user = ProfileFixtures.user()
+        let item = ProfileFixtures.continueWatching()
+        let repository = MockProfileRepository(
+            fetchProfileResult: .success(user),
+            fetchContinueWatchingResult: .failure(HTTPClientError.noInternet)
+        )
+        let sut = makeSUT(profileRepository: repository)
+
+        await sut.loadIfNeeded()
+        guard case .loaded(let content) = sut.state,
+              case .error = content.continueWatching else {
+            Issue.record("Expected loaded profile with continueWatching error, got \(sut.state)")
+            return
+        }
+        #expect(content.user == user)
+
+        await repository.setFetchContinueWatchingResult(.success([item]))
+        await sut.retryContinueWatching()
+
+        #expect(sut.state == .loaded(ProfileContent(user: user, continueWatching: .loaded([item]))))
+    }
+
+    @Test("authenticationRequired during initial load exits loading state and invalidates session")
+    func authenticationRequiredInvalidatesSession() async {
+        let repository = MockProfileRepository(
+            fetchProfileResult: .failure(HTTPClientError.authenticationRequired),
+            fetchContinueWatchingResult: .success([])
+        )
+        let authService = MockAuthSessionService()
+        let sut = makeSUT(profileRepository: repository, authSessionService: authService)
+
+        await sut.loadIfNeeded()
+
+        if case .error = sut.state {
+            // Expected error state instead of staying on skeleton.
+        } else {
+            Issue.record("Expected error state, got \(sut.state)")
+        }
+        #expect(await authService.invalidateSessionCallCount == 1)
+    }
+
+    @Test("Log out from error state presents confirmation and calls session service")
+    func logOutFromErrorState() async {
+        let repository = MockProfileRepository(
+            fetchProfileResult: .failure(HTTPClientError.noInternet),
+            fetchContinueWatchingResult: .success([])
+        )
+        let authService = MockAuthSessionService()
+        let sut = makeSUT(profileRepository: repository, authSessionService: authService)
+
+        await sut.loadIfNeeded()
+        sut.didTapLogOut()
+        #expect(sut.isLogOutConfirmationPresented == true)
+
+        await sut.confirmLogOut()
+        #expect(await authService.logOutCallCount == 1)
     }
 
     @Test("Refresh failure preserves loaded content and sets alertMessage")
@@ -70,7 +130,7 @@ struct ProfilePresenterTests {
         await repository.setFetchProfileResult(.failure(HTTPClientError.timeout))
         await sut.refresh()
 
-        #expect(sut.state == .loaded(ProfileContent(user: user, continueWatching: [item])))
+        #expect(sut.state == .loaded(ProfileContent(user: user, continueWatching: .loaded([item]))))
         #expect(sut.alertMessage != nil)
     }
 
@@ -92,13 +152,10 @@ struct ProfilePresenterTests {
 
         sut.editedName = "   "
         #expect(sut.canSaveName == false)
-
         sut.editedName = String(repeating: "a", count: 51)
         #expect(sut.canSaveName == false)
-
         sut.editedName = "  Alice  "
         #expect(sut.canSaveName == false)
-
         sut.editedName = "Alice Updated"
         #expect(sut.canSaveName == true)
 

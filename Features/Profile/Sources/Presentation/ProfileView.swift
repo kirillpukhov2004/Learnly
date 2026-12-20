@@ -92,10 +92,18 @@ private extension ProfileView {
         } description: {
             Text(message)
         } actions: {
-            Button("Retry") {
-                Task { await presenter.reload() }
+            HStack(spacing: 12) {
+                Button("Retry") {
+                    Task { await presenter.reload() }
+                }
+                .buttonStyle(.borderedProminent)
+
+                Button("Log Out", role: .destructive) {
+                    presenter.didTapLogOut()
+                }
+                .buttonStyle(.bordered)
+                .disabled(presenter.isAccountActionInProgress)
             }
-            .buttonStyle(.borderedProminent)
         }
     }
 
@@ -112,9 +120,10 @@ private extension ProfileView {
                 )
 
                 ContinueWatchingSectionView(
-                    items: content.continueWatching,
+                    state: content.continueWatching,
                     onSelectLesson: { presenter.didSelectLesson($0) },
-                    onTapExploreCourses: { presenter.didTapExploreCourses() }
+                    onTapExploreCourses: { presenter.didTapExploreCourses() },
+                    onRetry: { Task { await presenter.retryContinueWatching() } }
                 )
 
                 accountSection
