@@ -6,10 +6,10 @@
 //
 
 import Foundation
-import AuthenticationInterface
+@testable import Authentication
 
-public enum AuthFixtures {
-    public static func tokens(
+enum AuthFixtures {
+    static func tokens(
         accessToken: String = "a",
         refreshToken: String = "r",
         expiresAt: String = "2026-12-01T12:00:00Z"
@@ -21,15 +21,15 @@ public enum AuthFixtures {
         )
     }
 
-    public static let defaultTokens = tokens()
+    static let defaultTokens = tokens()
 
-    public static let authenticatedTokens = tokens(
+    static let authenticatedTokens = tokens(
         accessToken: "access-123",
         refreshToken: "refresh-456",
         expiresAt: "2026-12-01T13:00:00Z"
     )
 
-    public static let authResponseData = Data("""
+    static let authResponseData = Data("""
     {
       "accessToken": "access-123",
       "tokenType": "bearer",

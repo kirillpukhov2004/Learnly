@@ -7,7 +7,7 @@
 
 import Foundation
 
-public enum KeychainError: Error, Equatable {
+enum KeychainError: Error, Equatable {
     case unexpectedData
     case unhandledStatus(OSStatus)
 }

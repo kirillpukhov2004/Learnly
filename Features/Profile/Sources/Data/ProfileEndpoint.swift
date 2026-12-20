@@ -8,7 +8,7 @@
 import Foundation
 import NetworkingInterface
 
-public enum ProfileEndpoint: Endpoint {
+enum ProfileEndpoint: Endpoint {
     case profile
     case progress
     case changeName(ChangeNameRequestDTO)
@@ -18,7 +18,7 @@ public enum ProfileEndpoint: Endpoint {
 
     // MARK: - Endpoint
 
-    public var path: String {
+    var path: String {
         switch self {
         case .profile, .changeName:
             return "api/v1/me"
@@ -31,7 +31,7 @@ public enum ProfileEndpoint: Endpoint {
         }
     }
 
-    public var method: HTTPMethod {
+    var method: HTTPMethod {
         switch self {
         case .profile, .progress, .publicProfile:
             return .get
@@ -44,7 +44,7 @@ public enum ProfileEndpoint: Endpoint {
         }
     }
 
-    public var body: RequestBody? {
+    var body: RequestBody? {
         switch self {
         case .profile, .progress, .deleteAvatar, .publicProfile:
             return nil
@@ -57,7 +57,7 @@ public enum ProfileEndpoint: Endpoint {
         }
     }
 
-    public var requiresAuth: Bool {
+    var requiresAuth: Bool {
         true
     }
 }

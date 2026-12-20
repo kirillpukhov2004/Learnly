@@ -8,18 +8,18 @@
 import Foundation
 import CoreModels
 
-public struct ContinueWatchingDTO: Decodable, Sendable {
-    public let lessonId: String
-    public let lessonTitle: String
-    public let lessonPosition: Int
-    public let durationSec: Int
-    public let hlsUrl: String?
-    public let courseId: String
-    public let courseTitle: String
-    public let coverUrl: String?
-    public let positionSec: Int
-    public let completed: Bool
-    public let updatedAt: String?
+struct ContinueWatchingDTO: Decodable, Sendable {
+    let lessonId: String
+    let lessonTitle: String
+    let lessonPosition: Int
+    let durationSec: Int
+    let hlsUrl: String?
+    let courseId: String
+    let courseTitle: String
+    let coverUrl: String?
+    let positionSec: Int
+    let completed: Bool
+    let updatedAt: String?
 }
 
 // MARK: - Domain Mapping

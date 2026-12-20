@@ -20,6 +20,20 @@ public actor AuthenticatedHTTPClient: HTTPClient {
 
     public init(
         decoratee: any HTTPClient,
+        tokenStorage: KeychainAuthTokenStorage,
+        refreshClient: any APIClient,
+        onSessionExpired: @escaping @Sendable () -> Void
+    ) {
+        self.init(
+            decoratee: decoratee,
+            tokenStorage: tokenStorage as any AuthTokenStorage,
+            refreshClient: refreshClient,
+            onSessionExpired: onSessionExpired
+        )
+    }
+
+    init(
+        decoratee: any HTTPClient,
         tokenStorage: any AuthTokenStorage,
         refreshClient: any APIClient,
         onSessionExpired: @escaping @Sendable () -> Void
@@ -33,7 +47,7 @@ public actor AuthenticatedHTTPClient: HTTPClient {
         }
     }
 
-    public init(
+    init(
         decoratee: any HTTPClient,
         tokenStorage: any AuthTokenStorage,
         refreshTokens: @Sendable @escaping (String) async throws -> AuthTokens

@@ -7,7 +7,7 @@
 
 import NetworkingInterface
 
-public enum AuthEndpoint: Endpoint {
+enum AuthEndpoint: Endpoint {
     case signup(SignUpRequestDTO)
     case login(LoginRequestDTO)
     case refresh(RefreshTokenRequestDTO)
@@ -16,7 +16,7 @@ public enum AuthEndpoint: Endpoint {
     case resetPassword(ResetPasswordRequestDTO)
     case deleteAccount
 
-    public var path: String {
+    var path: String {
         switch self {
         case .signup: "api/v1/auth/signup"
         case .login: "api/v1/auth/login"
@@ -28,7 +28,7 @@ public enum AuthEndpoint: Endpoint {
         }
     }
 
-    public var method: HTTPMethod {
+    var method: HTTPMethod {
         switch self {
         case .signup, .login, .refresh, .logout, .forgotPassword, .resetPassword:
             .post
@@ -37,7 +37,7 @@ public enum AuthEndpoint: Endpoint {
         }
     }
 
-    public var body: RequestBody? {
+    var body: RequestBody? {
         switch self {
         case .signup(let dto): return .json(parameters: dto)
         case .login(let dto): return .json(parameters: dto)
@@ -48,7 +48,7 @@ public enum AuthEndpoint: Endpoint {
         }
     }
 
-    public var requiresAuth: Bool {
+    var requiresAuth: Bool {
         switch self {
         case .signup, .login, .forgotPassword, .resetPassword, .refresh:
             return false

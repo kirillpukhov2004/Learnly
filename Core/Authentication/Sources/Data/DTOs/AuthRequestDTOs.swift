@@ -7,26 +7,26 @@
 
 import Foundation
 
-public struct SignUpRequestDTO: Encodable, Sendable {
-    public let email: String
-    public let password: String
-    public let displayName: String?
+struct SignUpRequestDTO: Encodable, Sendable {
+    let email: String
+    let password: String
+    let displayName: String?
 }
 
-public struct LoginRequestDTO: Encodable, Sendable {
-    public let email: String
-    public let password: String
+struct LoginRequestDTO: Encodable, Sendable {
+    let email: String
+    let password: String
 }
 
-public struct RefreshTokenRequestDTO: Encodable, Sendable {
-    public let refreshToken: String
+struct RefreshTokenRequestDTO: Encodable, Sendable {
+    let refreshToken: String
 }
 
-public struct ForgotPasswordRequestDTO: Encodable, Sendable {
-    public let email: String
+struct ForgotPasswordRequestDTO: Encodable, Sendable {
+    let email: String
 }
 
-public struct ResetPasswordRequestDTO: Encodable, Sendable {
-    public let token: String
-    public let newPassword: String
+struct ResetPasswordRequestDTO: Encodable, Sendable {
+    let token: String
+    let newPassword: String
 }

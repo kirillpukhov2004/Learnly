@@ -15,7 +15,11 @@ public final class LiveAuthRepository: AuthRepository {
 
     // MARK: - Lifecycle
 
-    public init(apiClient: any APIClient, tokenStorage: any AuthTokenStorage) {
+    public convenience init(apiClient: any APIClient, tokenStorage: KeychainAuthTokenStorage) {
+        self.init(apiClient: apiClient, tokenStorage: tokenStorage as any AuthTokenStorage)
+    }
+
+    init(apiClient: any APIClient, tokenStorage: any AuthTokenStorage) {
         self.apiClient = apiClient
         self.tokenStorage = tokenStorage
     }

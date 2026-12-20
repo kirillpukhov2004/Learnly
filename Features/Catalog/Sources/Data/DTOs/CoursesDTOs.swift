@@ -9,15 +9,15 @@ import Foundation
 import CoreModels
 import CatalogInterface
 
-public struct CourseSummaryDTO: Decodable, Identifiable, Sendable {
-    public let id: String
-    public let title: String
-    public let description: String
-    public let category: String
-    public let coverUrl: String?
-    public let lessonsCount: Int
-    public let totalDurationSec: Int
-    public let createdAt: String?
+struct CourseSummaryDTO: Decodable, Identifiable, Sendable {
+    let id: String
+    let title: String
+    let description: String
+    let category: String
+    let coverUrl: String?
+    let lessonsCount: Int
+    let totalDurationSec: Int
+    let createdAt: String?
 }
 
 extension CourseSummaryDTO {
@@ -51,14 +51,14 @@ extension CourseSummaryDTO {
     }
 }
 
-public struct CourseDetailDTO: Decodable, Identifiable, Sendable {
-    public let id: String
-    public let title: String
-    public let description: String
-    public let category: String
-    public let coverUrl: String?
-    public let createdAt: String?
-    public let lessons: [LessonDTO]
+struct CourseDetailDTO: Decodable, Identifiable, Sendable {
+    let id: String
+    let title: String
+    let description: String
+    let category: String
+    let coverUrl: String?
+    let createdAt: String?
+    let lessons: [LessonDTO]
 }
 
 extension CourseDetailDTO {
@@ -91,21 +91,21 @@ extension CourseDetailDTO {
     }
 }
 
-public struct LessonDTO: Decodable, Identifiable, Sendable {
-    public let id: String
-    public let courseId: String
-    public let title: String
-    public let position: Int
-    public let durationSec: Int
-    public let hlsUrl: String
-    public let progress: LessonProgressDTO?
+struct LessonDTO: Decodable, Identifiable, Sendable {
+    let id: String
+    let courseId: String
+    let title: String
+    let position: Int
+    let durationSec: Int
+    let hlsUrl: String
+    let progress: LessonProgressDTO?
 }
 
-public struct LessonProgressDTO: Decodable, Sendable {
-    public let lessonId: String
-    public let positionSec: Int
-    public let completed: Bool
-    public let updatedAt: String?
+struct LessonProgressDTO: Decodable, Sendable {
+    let lessonId: String
+    let positionSec: Int
+    let completed: Bool
+    let updatedAt: String?
 }
 
 extension LessonDTO {

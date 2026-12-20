@@ -7,7 +7,6 @@
 
 import Foundation
 import Security
-import AuthenticationInterface
 
 public actor KeychainAuthTokenStorage: AuthTokenStorage {
     private let service: String
@@ -21,7 +20,7 @@ public actor KeychainAuthTokenStorage: AuthTokenStorage {
         self.account = account
     }
 
-    public func load() async throws -> AuthTokens? {
+    func load() async throws -> AuthTokens? {
         var query = baseQuery
         query[kSecReturnData as String] = true
         query[kSecMatchLimit as String] = kSecMatchLimitOne
@@ -42,7 +41,7 @@ public actor KeychainAuthTokenStorage: AuthTokenStorage {
         }
     }
 
-    public func save(_ tokens: AuthTokens) async throws {
+    func save(_ tokens: AuthTokens) async throws {
         let data = try JSONEncoder().encode(tokens)
         let attributesToUpdate: [String: Any] = [
             kSecValueData as String: data
@@ -67,7 +66,7 @@ public actor KeychainAuthTokenStorage: AuthTokenStorage {
         }
     }
 
-    public func clear() async throws {
+    func clear() async throws {
         let status = SecItemDelete(baseQuery as CFDictionary)
         guard status == errSecSuccess || status == errSecItemNotFound else {
             throw KeychainError.unhandledStatus(status)

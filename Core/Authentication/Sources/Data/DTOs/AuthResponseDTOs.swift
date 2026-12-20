@@ -7,11 +7,11 @@
 
 import CoreModels
 
-public struct AuthResponseDTO: Decodable, Sendable {
-    public let accessToken: String
-    public let tokenType: String
-    public let expiresIn: Int
-    public let expiresAt: String
-    public let refreshToken: String
-    public let user: UserDTO
+struct AuthResponseDTO: Decodable, Sendable {
+    let accessToken: String
+    let tokenType: String
+    let expiresIn: Int
+    let expiresAt: String
+    let refreshToken: String
+    let user: UserDTO
 }

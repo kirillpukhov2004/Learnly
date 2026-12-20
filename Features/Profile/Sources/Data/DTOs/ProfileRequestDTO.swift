@@ -7,10 +7,6 @@
 
 import Foundation
 
-public struct ChangeNameRequestDTO: Encodable, Sendable {
-    public let displayName: String
-
-    public init(displayName: String) {
-        self.displayName = displayName
-    }
+struct ChangeNameRequestDTO: Encodable, Sendable {
+    let displayName: String
 }

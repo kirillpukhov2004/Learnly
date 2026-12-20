@@ -7,19 +7,14 @@
 
 import Foundation
 
-public struct UpdateLessonProgressRequestDTO: Encodable, Sendable {
-    public let positionSec: Int
-    public let completed: Bool
-
-    public init(positionSec: Int, completed: Bool) {
-        self.positionSec = positionSec
-        self.completed = completed
-    }
+struct UpdateLessonProgressRequestDTO: Encodable, Sendable {
+    let positionSec: Int
+    let completed: Bool
 }
 
-public struct CoursesRequestDTO: Encodable, Sendable {
-    public let category: String?
-    public let search: String?
-    public let limit: Int
-    public let cursor: String?
+struct CoursesRequestDTO: Encodable, Sendable {
+    let category: String?
+    let search: String?
+    let limit: Int
+    let cursor: String?
 }
