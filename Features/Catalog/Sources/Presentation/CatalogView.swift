@@ -21,11 +21,16 @@ struct CatalogView: View {
                 ProgressView("Loading courses...")
 
             case .empty:
-                ContentUnavailableView(
-                    "No Courses",
-                    systemImage: "books.vertical",
-                    description: Text("There are no courses available right now.")
-                )
+                ContentUnavailableView {
+                    Label("No Courses", systemImage: "books.vertical")
+                } description: {
+                    Text("There are no courses available right now.")
+                } actions: {
+                    Button("Refresh") {
+                        Task { await presenter.reload() }
+                    }
+                    .buttonStyle(.borderedProminent)
+                }
 
             case .error(let message):
                 ContentUnavailableView {
@@ -40,14 +45,27 @@ struct CatalogView: View {
                 }
 
             case .loaded(let courses):
-                List(courses) { course in
-                    Button {
-                        presenter.didSelectCourse(with: course.id)
-                    } label: {
-                        Text(course.title)
-                            .frame(maxWidth: .infinity, alignment: .leading)
+                List {
+                    ForEach(courses) { course in
+                        Button {
+                            presenter.didSelectCourse(with: course.id)
+                        } label: {
+                            Text(course.title)
+                                .frame(maxWidth: .infinity, alignment: .leading)
+                        }
+                        .tint(.primary)
+                        .onAppear {
+                            Task { await presenter.loadMoreIfNeeded(after: course) }
+                        }
                     }
-                    .tint(.primary)
+
+                    if presenter.isLoadingMore {
+                        HStack {
+                            Spacer()
+                            ProgressView()
+                            Spacer()
+                        }
+                    }
                 }
                 .refreshable {
                     await presenter.refresh()
@@ -56,5 +74,21 @@ struct CatalogView: View {
         }
         .navigationTitle("Catalog")
         .task { await presenter.loadIfNeeded() }
+        .alert("Error", isPresented: isErrorAlertPresented) {
+            Button("OK", role: .cancel) {
+                presenter.dismissAlert()
+            }
+        } message: {
+            Text(presenter.alertMessage ?? "")
+        }
+    }
+
+    private var isErrorAlertPresented: Binding<Bool> {
+        Binding(
+            get: { presenter.alertMessage != nil },
+            set: { isPresented in
+                if !isPresented { presenter.dismissAlert() }
+            }
+        )
     }
 }

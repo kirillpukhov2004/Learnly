@@ -23,6 +23,7 @@ final actor CatalogInteractor {
     // MARK: Private Properties
 
     private var courseSummariesPaginator: (any CourseSummariesPaginator)?
+    private var paginatorGeneration = 0
     private var lastSelectedCategory: String?
     private var lastSearch: String?
 
@@ -34,40 +35,46 @@ final actor CatalogInteractor {
 
     // MARK: - Methods
 
-    func loadCourseSummaries(category: String?, search: String?) async throws -> ([CourseSummary], Bool) {
-        let paginator = makeCourseSummariesPaginatorIfNeeded(category: category, search: search)
+    func reset(category: String? = nil, search: String? = nil) {
+        paginatorGeneration += 1
+        lastSelectedCategory = category
+        lastSearch = search
+        courseSummariesPaginator = repository.makeCourseSummariesPaginator(
+            category: category,
+            search: search,
+            limit: Self.courseSummariesPageLimit
+        )
+    }
+
+    func loadNextPage() async throws -> ([CourseSummary], Bool) {
+        let paginator = makeCourseSummariesPaginatorIfNeeded()
         return try await paginator.nextPage()
     }
 
-    func reloadCourseSummaries() async throws -> ([CourseSummary], Bool) {
-        let paginator = makeCourseSummariesPaginator(category: lastSelectedCategory, search: lastSearch)
-        return try await paginator.nextPage()
+    func refreshFirstPage() async throws -> ([CourseSummary], Bool) {
+        let generation = paginatorGeneration
+        let paginator = repository.makeCourseSummariesPaginator(
+            category: lastSelectedCategory,
+            search: lastSearch,
+            limit: Self.courseSummariesPageLimit
+        )
+        let result = try await paginator.nextPage()
+        if generation == paginatorGeneration {
+            courseSummariesPaginator = paginator
+        }
+        return result
     }
 
     // MARK: - Private Methods
 
-    private func makeCourseSummariesPaginatorIfNeeded(
-        category: String?,
-        search: String?
-    ) -> any CourseSummariesPaginator {
-        guard let courseSummariesPaginator, lastSelectedCategory == category, lastSearch == search else {
-            let paginator = makeCourseSummariesPaginator(category: category, search: search)
-            lastSelectedCategory = category
-            lastSearch = search
-            return paginator
+    private func makeCourseSummariesPaginatorIfNeeded() -> any CourseSummariesPaginator {
+        if let courseSummariesPaginator {
+            return courseSummariesPaginator
         }
-
-        return courseSummariesPaginator
-    }
-
-    private func makeCourseSummariesPaginator(
-        category: String?,
-        search: String?
-    ) -> any CourseSummariesPaginator {
         let paginator = repository.makeCourseSummariesPaginator(
-            category: category,
-            search: search,
-            limit: CatalogInteractor.courseSummariesPageLimit
+            category: lastSelectedCategory,
+            search: lastSearch,
+            limit: Self.courseSummariesPageLimit
         )
         courseSummariesPaginator = paginator
         return paginator
