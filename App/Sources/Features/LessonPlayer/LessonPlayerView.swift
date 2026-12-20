@@ -27,7 +27,7 @@ struct LessonPlayerView: View {
         .navigationTitle("Lesson \(item.lessonPosition)")
         .navigationBarTitleDisplayMode(.inline)
         .onAppear(perform: setupPlayerIfNeeded)
-        .onDisappear(perform: teardownPlayer)
+        .onDisappear(perform: pausePlayer)
     }
 }
 
@@ -106,10 +106,8 @@ private extension LessonPlayerView {
         }
     }
 
-    func teardownPlayer() {
+    func pausePlayer() {
         player?.pause()
-        player?.replaceCurrentItem(with: nil)
-        player = nil
     }
 
     // MARK: - Helpers
