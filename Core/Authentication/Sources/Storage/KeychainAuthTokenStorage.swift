@@ -21,6 +21,30 @@ public actor KeychainAuthTokenStorage: AuthTokenStorage {
     }
 
     func load() async throws -> AuthTokens? {
+        try loadTokens()
+    }
+
+    func save(_ tokens: AuthTokens) async throws {
+        try saveTokens(tokens)
+    }
+
+    func save(_ tokens: AuthTokens, ifCurrentEquals expected: AuthTokens) async throws -> Bool {
+        guard try loadTokens() == expected else { return false }
+        try saveTokens(tokens)
+        return true
+    }
+
+    func clear() async throws {
+        try clearTokens()
+    }
+
+    func clear(ifCurrentEquals expected: AuthTokens) async throws -> Bool {
+        guard try loadTokens() == expected else { return false }
+        try clearTokens()
+        return true
+    }
+
+    private func loadTokens() throws -> AuthTokens? {
         var query = baseQuery
         query[kSecReturnData as String] = true
         query[kSecMatchLimit as String] = kSecMatchLimitOne
@@ -41,7 +65,7 @@ public actor KeychainAuthTokenStorage: AuthTokenStorage {
         }
     }
 
-    func save(_ tokens: AuthTokens) async throws {
+    private func saveTokens(_ tokens: AuthTokens) throws {
         let data = try JSONEncoder().encode(tokens)
         let attributesToUpdate: [String: Any] = [
             kSecValueData as String: data
@@ -66,7 +90,7 @@ public actor KeychainAuthTokenStorage: AuthTokenStorage {
         }
     }
 
-    func clear() async throws {
+    private func clearTokens() throws {
         let status = SecItemDelete(baseQuery as CFDictionary)
         guard status == errSecSuccess || status == errSecItemNotFound else {
             throw KeychainError.unhandledStatus(status)

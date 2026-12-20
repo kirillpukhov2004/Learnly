@@ -10,9 +10,12 @@ import AuthenticationInterface
 import NetworkingInterface
 
 public actor AuthenticatedHTTPClient: HTTPClient {
+    private static let unrecoverableRefreshStatusCodes: Set<Int> = [400, 401, 403]
+
     private let decoratee: any HTTPClient
     private let tokenStorage: any AuthTokenStorage
     private let refreshTokens: @Sendable (String) async throws -> AuthTokens
+    private let onSessionExpired: (@Sendable () -> Void)?
 
     private var refreshTask: Task<AuthTokens, any Error>?
 
@@ -38,11 +41,14 @@ public actor AuthenticatedHTTPClient: HTTPClient {
         refreshClient: any APIClient,
         onSessionExpired: @escaping @Sendable () -> Void
     ) {
-        self.init(decoratee: decoratee, tokenStorage: tokenStorage) { refreshToken in
+        self.init(
+            decoratee: decoratee,
+            tokenStorage: tokenStorage,
+            onSessionExpired: onSessionExpired
+        ) { refreshToken in
             try await Self.refreshTokens(
                 refreshToken: refreshToken,
-                apiClient: refreshClient,
-                onSessionExpired: onSessionExpired
+                apiClient: refreshClient
             )
         }
     }
@@ -50,10 +56,12 @@ public actor AuthenticatedHTTPClient: HTTPClient {
     init(
         decoratee: any HTTPClient,
         tokenStorage: any AuthTokenStorage,
+        onSessionExpired: (@Sendable () -> Void)? = nil,
         refreshTokens: @Sendable @escaping (String) async throws -> AuthTokens
     ) {
         self.decoratee = decoratee
         self.tokenStorage = tokenStorage
+        self.onSessionExpired = onSessionExpired
         self.refreshTokens = refreshTokens
     }
 
@@ -114,16 +122,28 @@ public actor AuthenticatedHTTPClient: HTTPClient {
             return try await refreshTask.value
         }
 
-        let task = Task<AuthTokens, any Error> { [tokenStorage, refreshTokens] in
+        let task = Task<AuthTokens, any Error> { [tokenStorage, refreshTokens, onSessionExpired] in
             guard let currentTokens = try await tokenStorage.load() else {
                 throw HTTPClientError.authenticationRequired
             }
             guard currentTokens.accessToken == failedTokens.accessToken else {
                 return currentTokens
             }
-            let newTokens = try await refreshTokens(currentTokens.refreshToken)
-            try await tokenStorage.save(newTokens)
-            return newTokens
+
+            do {
+                let newTokens = try await refreshTokens(currentTokens.refreshToken)
+                let didSave = try await tokenStorage.save(newTokens, ifCurrentEquals: currentTokens)
+                guard didSave else {
+                    throw HTTPClientError.authenticationRequired
+                }
+                return newTokens
+            } catch HTTPClientError.authenticationRequired {
+                let clearResult = try? await tokenStorage.clear(ifCurrentEquals: currentTokens)
+                if clearResult != false {
+                    onSessionExpired?()
+                }
+                throw HTTPClientError.authenticationRequired
+            }
         }
         refreshTask = task
         defer { refreshTask = nil }
@@ -132,8 +152,7 @@ public actor AuthenticatedHTTPClient: HTTPClient {
 
     private static func refreshTokens(
         refreshToken: String,
-        apiClient: any APIClient,
-        onSessionExpired: @Sendable () -> Void
+        apiClient: any APIClient
     ) async throws -> AuthTokens {
         let endpoint = AuthEndpoint.refresh(RefreshTokenRequestDTO(refreshToken: refreshToken))
         do {
@@ -143,8 +162,8 @@ public actor AuthenticatedHTTPClient: HTTPClient {
                 refreshToken: dto.refreshToken,
                 expiresAt: dto.expiresAt
             )
-        } catch APIClientError.server(statusCode: 401, reason: _) {
-            onSessionExpired()
+        } catch APIClientError.server(statusCode: let statusCode, reason: _)
+            where Self.unrecoverableRefreshStatusCodes.contains(statusCode) {
             throw HTTPClientError.authenticationRequired
         }
     }
