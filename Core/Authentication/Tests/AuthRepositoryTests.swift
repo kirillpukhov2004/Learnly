@@ -7,6 +7,7 @@
 
 import Foundation
 import Testing
+import CoreModels
 @testable import Authentication
 import AuthenticationInterface
 import NetworkingInterface
@@ -157,6 +158,36 @@ struct AuthRepositoryTests {
         }
         #expect(await tokenStorage.tokens == AuthFixtures.defaultTokens)
         #expect(await tokenStorage.clearCallCount == 0)
+    }
+
+    @Test("Malformed user DTO during login throws and does not save tokens")
+    func malformedUserDTODuringLoginDoesNotSaveTokens() async throws {
+        let malformedResponse = Data("""
+        {
+          "accessToken": "access-123",
+          "tokenType": "bearer",
+          "expiresIn": 3600,
+          "expiresAt": "2026-12-01T13:00:00Z",
+          "refreshToken": "refresh-456",
+          "user": {
+            "id": "not-a-uuid",
+            "email": "alice@learnly.test",
+            "displayName": "Alice",
+            "avatarUrl": null,
+            "hasPassword": true,
+            "githubLinked": false,
+            "createdAt": "2026-12-01T12:00:00Z"
+          }
+        }
+        """.utf8)
+        let tokenStorage = InMemoryAuthTokenStorage()
+        let apiClient = MockAPIClient { _ in malformedResponse }
+        let sut = makeSUT(apiClient: apiClient, tokenStorage: tokenStorage)
+
+        await #expect(throws: DTOMappingError.self) {
+            try await sut.logIn(email: "alice@learnly.test", password: "password123")
+        }
+        #expect(await tokenStorage.tokens == nil)
     }
 }
 

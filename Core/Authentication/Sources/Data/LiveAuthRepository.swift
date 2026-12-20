@@ -73,12 +73,13 @@ public final class LiveAuthRepository: AuthRepository {
 
     private func authenticate(endpoint: AuthEndpoint) async throws -> User {
         let response: AuthResponseDTO = try await apiClient.data(endpoint)
+        let user = try response.user.toDomain(baseURL: apiClient.baseURL)
         let tokens = AuthTokens(
             accessToken: response.accessToken,
             refreshToken: response.refreshToken,
             expiresAt: response.expiresAt
         )
         try await tokenStorage.save(tokens)
-        return try response.user.toDomain(baseURL: apiClient.baseURL)
+        return user
     }
 }
