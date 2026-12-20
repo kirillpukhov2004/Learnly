@@ -1,10 +1,11 @@
 //
-//  AvatarImageProcessor.swift
-//  Learnly
+//  LiveAvatarImageProcessor.swift
+//  Profile
 //
 //  Created by Kirill Pukhov on 08.12.2026.
 //
 
+import ImageIO
 import UIKit
 import ProfileInterface
 
@@ -17,24 +18,26 @@ public struct LiveAvatarImageProcessor: AvatarImageProcessor {
     public init() {}
 
     public func prepareJPEGData(from rawData: Data) throws -> Data {
-        guard let image = UIImage(data: rawData) else {
+        guard let source = CGImageSourceCreateWithData(rawData as CFData, nil),
+              CGImageSourceGetCount(source) > 0 else {
             throw AvatarImageProcessingError.invalidImage
         }
 
-        let pixelWidth = image.size.width * image.scale
-        let pixelHeight = image.size.height * image.scale
-        guard pixelWidth > 0, pixelHeight > 0 else {
-            throw AvatarImageProcessingError.invalidImage
-        }
+        for dimensionLimit in Self.fallbackDimensions {
+            let options: [CFString: Any] = [
+                kCGImageSourceCreateThumbnailFromImageAlways: true,
+                kCGImageSourceCreateThumbnailWithTransform: true,
+                kCGImageSourceThumbnailMaxPixelSize: Int(dimensionLimit),
+                kCGImageSourceShouldCacheImmediately: true
+            ]
+            guard let cgImage = CGImageSourceCreateThumbnailAtIndex(source, 0, options as CFDictionary),
+                  cgImage.width > 0,
+                  cgImage.height > 0 else {
+                throw AvatarImageProcessingError.invalidImage
+            }
 
-        for dimensionLimit in LiveAvatarImageProcessor.fallbackDimensions {
-            let resized = LiveAvatarImageProcessor.renderNormalizedImage(
-                image,
-                pixelWidth: pixelWidth,
-                pixelHeight: pixelHeight,
-                maxDimension: dimensionLimit
-            )
-            if let jpegData = LiveAvatarImageProcessor.compressedJPEGData(for: resized) {
+            let normalized = Self.renderOpaqueImage(from: cgImage)
+            if let jpegData = Self.compressedJPEGData(for: normalized) {
                 return jpegData
             }
         }
@@ -44,19 +47,8 @@ public struct LiveAvatarImageProcessor: AvatarImageProcessor {
 }
 
 private extension LiveAvatarImageProcessor {
-    static func renderNormalizedImage(
-        _ image: UIImage,
-        pixelWidth: CGFloat,
-        pixelHeight: CGFloat,
-        maxDimension: CGFloat
-    ) -> UIImage {
-        let longestEdge = max(pixelWidth, pixelHeight)
-        let scaleRatio = longestEdge > maxDimension ? maxDimension / longestEdge : 1
-        let targetSize = CGSize(
-            width: max(1, (pixelWidth * scaleRatio).rounded()),
-            height: max(1, (pixelHeight * scaleRatio).rounded())
-        )
-
+    static func renderOpaqueImage(from cgImage: CGImage) -> UIImage {
+        let targetSize = CGSize(width: cgImage.width, height: cgImage.height)
         let format = UIGraphicsImageRendererFormat.default()
         format.scale = 1
         format.opaque = true
@@ -65,7 +57,7 @@ private extension LiveAvatarImageProcessor {
         return renderer.image { context in
             UIColor.white.setFill()
             context.fill(CGRect(origin: .zero, size: targetSize))
-            image.draw(in: CGRect(origin: .zero, size: targetSize))
+            UIImage(cgImage: cgImage).draw(in: CGRect(origin: .zero, size: targetSize))
         }
     }
 
