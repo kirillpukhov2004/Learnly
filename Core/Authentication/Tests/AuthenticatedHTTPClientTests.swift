@@ -170,11 +170,12 @@ struct AuthenticatedHTTPClientTests {
         let sut = AuthenticatedHTTPClient(
             decoratee: decoratee,
             tokenStorage: tokenStorage,
-            onSessionExpired: { Task { await expiryRecorder.record() } }
-        ) { _ in
-            try await tokenStorage.clear()
-            return refreshedTokens
-        }
+            onSessionExpired: { Task { await expiryRecorder.record() } },
+            refreshTokens: { _ in
+                try await tokenStorage.clear()
+                return refreshedTokens
+            }
+        )
 
         let url = try #require(URL(string: "https://example.test/api/v1/me"))
         await #expect(throws: HTTPClientError.authenticationRequired) {
