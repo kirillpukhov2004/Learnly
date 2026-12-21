@@ -29,7 +29,7 @@ public final class LiveAuthRepository: AuthRepository {
     init(
         apiClient: any APIClient,
         tokenStorage: any AuthTokenStorage,
-        now: @Sendable @escaping () -> Date = Date.init
+        now: @Sendable @escaping () -> Date = Date.init,
         pkceGenerator: any PKCEGenerator = CryptoPKCEGenerator(),
         webAuthSessionRunner: any WebAuthenticationSessionRunner = LiveWebAuthenticationSessionRunner(
             prefersEphemeralWebBrowserSession: false
