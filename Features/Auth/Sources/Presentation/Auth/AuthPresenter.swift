@@ -5,8 +5,11 @@
 //  Created by Kirill Pukhov on 03.12.2026.
 //
 
+// swiftlint:disable file_length
+
 import Foundation
 import Observation
+import AuthenticationInterface
 import NetworkingInterface
 import AuthInterface
 
@@ -124,6 +127,11 @@ final class AuthPresenter {
     // MARK: - UI State
 
     private(set) var isLoading = false
+    private(set) var isOAuthLoading = false
+    var isAnyAuthInProgress: Bool {
+        isLoading || isOAuthLoading
+    }
+
     private(set) var submissionError: String?
     private(set) var noticeMessage: String?
     private(set) var shouldOfferSwitchToLogin = false
@@ -162,8 +170,12 @@ final class AuthPresenter {
         firstInvalidField == nil
     }
 
+    var isOAuthDisabled: Bool {
+        isAnyAuthInProgress
+    }
+
     var isSubmitDisabled: Bool {
-        isLoading || !isFormValid
+        isAnyAuthInProgress || !isFormValid
     }
 
     // MARK: - Actions
@@ -210,7 +222,7 @@ final class AuthPresenter {
 
     @discardableResult
     func submit() -> AuthField? {
-        guard !isLoading else { return nil }
+        guard !isAnyAuthInProgress else { return nil }
 
         hasAttemptedSubmit = true
         clearTransientFeedback()
@@ -237,6 +249,17 @@ final class AuthPresenter {
         }
 
         return nil
+    }
+
+    func logInWithGitHub() {
+        guard !isAnyAuthInProgress else { return }
+
+        clearTransientFeedback()
+        isOAuthLoading = true
+        submitTask?.cancel()
+        submitTask = Task { [weak self] in
+            await self?.performGitHubLogin()
+        }
     }
 
     func cancelSubmission() {
@@ -271,6 +294,68 @@ private extension AuthPresenter {
         } catch {
             handleSubmissionError(error, mode: mode)
         }
+    }
+
+    func performGitHubLogin() async {
+        defer {
+            submitTask = nil
+            isOAuthLoading = false
+        }
+
+        do {
+            try await interactor.loginWithGitHub()
+        } catch is CancellationError {
+            return
+        } catch OAuthError.cancelled {
+            return
+        } catch {
+            handleOAuthError(error)
+        }
+    }
+
+    func handleOAuthError(_ error: any Error) {
+        if let apiError = error as? APIClientError {
+            switch apiError {
+            case .server(let statusCode, let reason):
+                let trimmed = reason.trimmingCharacters(in: .whitespacesAndNewlines)
+                switch statusCode {
+                case 501:
+                    submissionError = "GitHub sign-in is currently unavailable."
+                case 400:
+                    submissionError = trimmed.isEmpty
+                    ? "GitHub sign-in expired or failed. Please try again."
+                    : trimmed
+                default:
+                    submissionError = trimmed.isEmpty
+                    ? "Something went wrong. Please try again."
+                    : trimmed
+                }
+            case .decoding:
+                submissionError = apiError.localizedDescription
+            }
+            return
+        }
+
+        if let oauthError = error as? OAuthError {
+            switch oauthError {
+            case .cancelled:
+                return
+            case .providerError(let message):
+                let trimmed = message.trimmingCharacters(in: .whitespacesAndNewlines)
+                submissionError = trimmed.isEmpty
+                ? "GitHub sign-in failed. Please try again."
+                : trimmed
+            case .invalidAuthorizeURL,
+                    .presentationContextUnavailable,
+                    .failedToStartSession,
+                    .missingAuthorizationCode,
+                    .pkceGenerationFailed:
+                submissionError = "Could not complete GitHub sign-in. Please try again."
+            }
+            return
+        }
+
+        submissionError = error.localizedDescription
     }
 
     func clearTransientFeedback() {
