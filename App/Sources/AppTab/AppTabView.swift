@@ -6,9 +6,11 @@
 //
 
 import SwiftUI
+import Catalog
 
 struct AppTabView: View {
     @State private var router: AppTabRouter
+    @State private var courseProgress = CatalogProgress()
 
     private let makeCourseView: (UUID) -> AnyView
     private let makeCatalogView: () -> AnyView
@@ -61,6 +63,7 @@ struct AppTabView: View {
             }
             .tag(AppTab.profile)
         }
+        .environment(courseProgress)
     }
 }
 
