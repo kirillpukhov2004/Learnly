@@ -56,6 +56,7 @@ public actor SpyAuthSessionService: AuthSessionService {
     public private(set) var stateStreamCallCount = 0
     public private(set) var restoreSessionCallCount = 0
     public private(set) var logInCalls: [LogInCall] = []
+    public private(set) var logInWithGitHubCallCount = 0
     public private(set) var signUpCalls: [SignUpCall] = []
     public private(set) var logOutCallCount = 0
     public private(set) var forgotPasswordCalls: [ForgotPasswordCall] = []
@@ -71,6 +72,7 @@ public actor SpyAuthSessionService: AuthSessionService {
     private var stateStreamHandler: (@Sendable () async -> AsyncStream<AuthSessionState>)?
     private var restoreSessionHandler: (@Sendable () async -> Void)?
     private var logInHandler: (@Sendable (String, String) async throws -> Void)?
+    private var logInWithGitHubHandler: (@Sendable () async throws -> Void)?
     private var signUpHandler: (@Sendable (String, String, String?) async throws -> Void)?
     private var logOutHandler: (@Sendable () async throws -> Void)?
     private var forgotPasswordHandler: (@Sendable (String) async throws -> Void)?
@@ -85,6 +87,7 @@ public actor SpyAuthSessionService: AuthSessionService {
         stateStreamHandler: (@Sendable () async -> AsyncStream<AuthSessionState>)? = nil,
         restoreSessionHandler: (@Sendable () async -> Void)? = nil,
         logInHandler: (@Sendable (String, String) async throws -> Void)? = nil,
+        logInWithGitHubHandler: (@Sendable () async throws -> Void)? = nil,
         signUpHandler: (@Sendable (String, String, String?) async throws -> Void)? = nil,
         logOutHandler: (@Sendable () async throws -> Void)? = nil,
         forgotPasswordHandler: (@Sendable (String) async throws -> Void)? = nil,
@@ -169,6 +172,11 @@ public actor SpyAuthSessionService: AuthSessionService {
         if let logInHandler {
             try await logInHandler(email, password)
         }
+    }
+
+    public func logInWithGitHub() async throws {
+        logInWithGitHubCallCount += 1
+        try await logInWithGitHubHandler?()
     }
 
     public func logOut() async throws {

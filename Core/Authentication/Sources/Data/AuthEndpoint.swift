@@ -10,6 +10,7 @@ import NetworkingInterface
 enum AuthEndpoint: Endpoint {
     case signup(SignUpRequestDTO)
     case login(LoginRequestDTO)
+    case githubToken(GitHubTokenRequestDTO)
     case refresh(RefreshTokenRequestDTO)
     case logout
     case forgotPassword(ForgotPasswordRequestDTO)
@@ -20,6 +21,7 @@ enum AuthEndpoint: Endpoint {
         switch self {
         case .signup: "api/v1/auth/signup"
         case .login: "api/v1/auth/login"
+        case .githubToken: "api/v1/auth/github/token"
         case .refresh: "api/v1/auth/refresh"
         case .logout: "api/v1/auth/logout"
         case .forgotPassword: "api/v1/auth/password/forgot"
@@ -30,7 +32,7 @@ enum AuthEndpoint: Endpoint {
 
     var method: HTTPMethod {
         switch self {
-        case .signup, .login, .refresh, .logout, .forgotPassword, .resetPassword:
+        case .signup, .login, .githubToken, .refresh, .logout, .forgotPassword, .resetPassword:
             .post
         case .deleteAccount:
             .delete
@@ -41,6 +43,7 @@ enum AuthEndpoint: Endpoint {
         switch self {
         case .signup(let dto): return .json(parameters: dto)
         case .login(let dto): return .json(parameters: dto)
+        case .githubToken(let dto): return .json(parameters: dto)
         case .refresh(let dto): return .json(parameters: dto)
         case .forgotPassword(let dto): return .json(parameters: dto)
         case .resetPassword(let dto): return .json(parameters: dto)
@@ -50,7 +53,7 @@ enum AuthEndpoint: Endpoint {
 
     var requiresAuth: Bool {
         switch self {
-        case .signup, .login, .forgotPassword, .resetPassword, .refresh:
+        case .signup, .login, .githubToken, .forgotPassword, .resetPassword, .refresh:
             return false
         case .logout, .deleteAccount:
             return true

@@ -12,16 +12,30 @@ import AuthenticationInterface
 public final class LiveAuthRepository: AuthRepository {
     private let apiClient: any APIClient
     private let tokenStorage: any AuthTokenStorage
+    private let pkceGenerator: any PKCEGenerator
+    private let webAuthSessionRunner: any WebAuthenticationSessionRunner
 
     // MARK: - Lifecycle
 
-    public convenience init(apiClient: any APIClient, tokenStorage: KeychainAuthTokenStorage) {
+    public convenience init(
+        apiClient: any APIClient,
+        tokenStorage: KeychainAuthTokenStorage
+    ) {
         self.init(apiClient: apiClient, tokenStorage: tokenStorage as any AuthTokenStorage)
     }
 
-    init(apiClient: any APIClient, tokenStorage: any AuthTokenStorage) {
+    init(
+        apiClient: any APIClient,
+        tokenStorage: any AuthTokenStorage,
+        pkceGenerator: any PKCEGenerator = CryptoPKCEGenerator(),
+        webAuthSessionRunner: any WebAuthenticationSessionRunner = LiveWebAuthenticationSessionRunner(
+            prefersEphemeralWebBrowserSession: false
+        )
+    ) {
         self.apiClient = apiClient
         self.tokenStorage = tokenStorage
+        self.pkceGenerator = pkceGenerator
+        self.webAuthSessionRunner = webAuthSessionRunner
     }
 
     // MARK: - Session
@@ -52,6 +66,19 @@ public final class LiveAuthRepository: AuthRepository {
     public func logIn(email: String, password: String) async throws -> User {
         let dto = LoginRequestDTO(email: email, password: password)
         return try await authenticate(endpoint: .login(dto))
+    }
+
+    public func logInWithGitHub() async throws -> User {
+        let pkcePair = try pkceGenerator.generate()
+        let urlBuilder = GitHubOAuthURLBuilder()
+        let url = urlBuilder.makeAuthorizeURL(baseURL: apiClient.baseURL, codeChallenge: pkcePair.codeChallenge)
+        let callbackURL = try await webAuthSessionRunner.authenticate(
+            url: url,
+            callbackURLScheme: GitHubOAuthURLBuilder.callbackURLScheme
+        )
+        let code = try urlBuilder.extractAuthorizationCode(from: callbackURL)
+        let dto = GitHubTokenRequestDTO(code: code, codeVerifier: pkcePair.codeVerifier)
+        return try await authenticate(endpoint: .githubToken(dto))
     }
 
     // MARK: - Account Management
