@@ -8,4 +8,4 @@
 import ProjectDescription
 import ProjectDescriptionHelpers
 
-let project = Project.coreLibrary(name: "Navigation")
+let project = Project.coreLibrary(name: "Navigation", hasTests: false)
