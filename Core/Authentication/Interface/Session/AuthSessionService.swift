@@ -10,6 +10,7 @@ public protocol AuthSessionService: Sendable {
     func restoreSession() async
     func signUp(email: String, password: String, name: String?) async throws
     func logIn(email: String, password: String) async throws
+    func logInWithGitHub() async throws
     func logOut() async throws
     func forgotPassword(email: String) async throws
     func resetPassword(token: String, newPassword: String) async throws

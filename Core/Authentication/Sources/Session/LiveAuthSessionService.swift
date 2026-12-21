@@ -66,6 +66,11 @@ public final actor LiveAuthSessionService: AuthSessionService {
         updateState(.authenticated(user))
     }
 
+    public func logInWithGitHub() async throws {
+        let user = try await repository.logInWithGitHub()
+        updateState(.authenticated(user))
+    }
+
     // MARK: - Account Management
 
     public func logOut() async throws {
