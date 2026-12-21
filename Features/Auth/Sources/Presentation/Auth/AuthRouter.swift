@@ -7,7 +7,6 @@
 
 import Navigation
 
-
 @MainActor
 final class AuthRouter {
     private let stackNavigator: any StackNavigator

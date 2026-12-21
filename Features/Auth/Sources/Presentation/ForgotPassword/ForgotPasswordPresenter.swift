@@ -16,14 +16,14 @@ final class ForgotPasswordPresenter {
     private let emailValidator = EmailValidator()
 
     var email: String = ""
-    var emailError: String? = nil
+    var emailError: String?
     var code: String = "" {
         didSet {
             guard oldValue != code else { return }
             submissionError = nil
         }
     }
-    var submissionError: String? = nil
+    var submissionError: String?
 
     private(set) var isCodeSent: Bool = false
     var isLoading: Bool = false
@@ -39,7 +39,7 @@ final class ForgotPasswordPresenter {
     }
 
     @ObservationIgnored
-    private var submitTask: Task<Void, any Error>? = nil
+    private var submitTask: Task<Void, any Error>?
 
     init(
         interactor: ForgotPasswordInteractor,
