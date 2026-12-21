@@ -76,8 +76,7 @@ public struct CourseView: View {
         .safeAreaInset(edge: .bottom, spacing: 0) {
             if presenter.nextLesson != nil {
                 Button(action: presenter.continueCourse) {
-                    Group {
-                    }
+                    Text(started ? "Continue" : "Start lesson 1")
                     .font(.headline)
                     .foregroundStyle(.white)
                     .frame(maxWidth: .infinity, minHeight: 54)
