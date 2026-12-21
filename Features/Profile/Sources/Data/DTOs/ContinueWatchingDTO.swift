@@ -1,0 +1,50 @@
+//
+//  ContinueWatchingDTO.swift
+//  Learnly
+//
+//  Created by Kirill Pukhov on 08.12.2026.
+//
+
+import Foundation
+import CoreModels
+
+struct ContinueWatchingDTO: Decodable, Sendable {
+    let lessonId: String
+    let lessonTitle: String
+    let lessonPosition: Int
+    let durationSec: Int
+    let hlsUrl: String?
+    let courseId: String
+    let courseTitle: String
+    let coverUrl: String?
+    let positionSec: Int
+    let completed: Bool
+    let updatedAt: String?
+}
+
+// MARK: - Domain Mapping
+
+extension ContinueWatchingDTO {
+    func toDomain(baseURL: URL) throws -> ContinueWatching {
+        guard let lessonUUID = UUID(uuidString: lessonId) else {
+            throw DTOMappingError.invalidData(key: "lessonId", value: lessonId)
+        }
+        guard let courseUUID = UUID(uuidString: courseId) else {
+            throw DTOMappingError.invalidData(key: "courseId", value: courseId)
+        }
+
+        return ContinueWatching(
+            lessonID: lessonUUID,
+            lessonTitle: lessonTitle,
+            lessonPosition: lessonPosition,
+            durationSeconds: durationSec,
+            hlsURL: APIURLResolver.optionalURL(hlsUrl, baseURL: baseURL),
+            courseID: courseUUID,
+            courseTitle: courseTitle,
+            coverURL: APIURLResolver.optionalURL(coverUrl, baseURL: baseURL),
+            positionSeconds: positionSec,
+            isCompleted: completed,
+            updatedAt: ISO8601DateParser.optionalDate(updatedAt)
+        )
+    }
+}
