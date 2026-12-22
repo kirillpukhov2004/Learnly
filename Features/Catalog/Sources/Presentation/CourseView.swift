@@ -126,21 +126,19 @@ private struct CourseHeader: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 6) {
-            Color.clear
-                .frame(maxWidth: .infinity)
-                .frame(height: 124)
-                .background {
-                    AsyncImage(url: course.coverURL) { phase in
-                        if let image = phase.image {
-                            image.resizable().scaledToFill()
-                        } else {
-                            bookCover
-                        }
-                    }
+            AsyncImage(url: course.coverURL) { phase in
+                if let image = phase.image {
+                    image.resizable().scaledToFit()
+                } else {
+                    Color.clear
+                        .aspectRatio(16 / 9, contentMode: .fit)
+                        .background { bookCover }
                 }
-                .clipShape(.rect(cornerRadius: 18))
-                .accessibilityHidden(true)
-                .padding(.bottom, 10)
+            }
+            .frame(maxWidth: .infinity)
+            .clipShape(.rect(cornerRadius: 18))
+            .accessibilityHidden(true)
+            .padding(.bottom, 10)
             Text(course.category.rawValue)
                 .textCase(.uppercase)
                 .font(.caption.weight(.medium))
