@@ -1,0 +1,22 @@
+query ContinueWatching {
+  continueWatching {
+    course {
+      id
+      title
+      coverUrl
+    }
+    lesson {
+      id
+      courseId
+      position
+      title
+      durationSec
+      hlsUrl
+      progress {
+        positionSec
+        completed
+        updatedAt
+      }
+    }
+  }
+}
