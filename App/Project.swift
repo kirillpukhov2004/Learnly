@@ -18,7 +18,6 @@ let swiftLintScript: TargetScript = .pre(
 let targetSettings: Settings = .settings(
     base: [
         "SWIFT_VERSION": "6",
-        "ASSETCATALOG_COMPILER_APPICON_NAME": "AppIcon",
         "SWIFT_STRICT_CONCURRENCY": "complete",
         "SWIFT_UPCOMING_FEATURE_EXISTENTIAL_ANY": "YES",
         "ENABLE_USER_SCRIPT_SANDBOXING": "NO"
@@ -36,7 +35,6 @@ let project = Project(
             deploymentTargets: .iOS("17.0"),
             infoPlist: .extendingDefault(with: ["UILaunchScreen": [:]]),
             sources: ["Sources/**"],
-            resources: ["Resources/Assets.xcassets"],
             scripts: [swiftLintScript],
             dependencies: [
                 .core("CoreModels"),

@@ -6,7 +6,6 @@
 //
 
 import SwiftUI
-import Catalog
 
 struct LiveAppTabAssembly: AppTabAssembly {
     @MainActor
@@ -15,13 +14,6 @@ struct LiveAppTabAssembly: AppTabAssembly {
         return AnyView(
             AppTabView(
                 router: router,
-                makeCourseView: { courseID in
-                    AnyView(CourseView(
-                        courseID: courseID,
-                        repository: container.courseRepository,
-                        router: router.catalogExternalRouter
-                    ))
-                },
                 makeCatalogView: {
                     container.catalogAssembly.build(
                         externalRouter: router.catalogExternalRouter,

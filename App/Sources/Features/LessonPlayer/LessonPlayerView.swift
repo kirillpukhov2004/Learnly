@@ -5,13 +5,15 @@
 //  Created by Kirill Pukhov on 08.12.2026.
 //
 
+import AVKit
 import SwiftUI
 import CoreModels
 
 struct LessonPlayerView: View {
     let item: ContinueWatching
 
-    @State private var presenter = LessonPlayerPresenter()
+    @State private var player: AVPlayer?
+    @State private var hasSeekedToInitialPosition = false
 
     var body: some View {
         ScrollView {
@@ -24,8 +26,8 @@ struct LessonPlayerView: View {
         .background(Color(.systemGroupedBackground))
         .navigationTitle("Lesson \(item.lessonPosition)")
         .navigationBarTitleDisplayMode(.inline)
-        .onAppear { presenter.start(item) }
-        .onDisappear { presenter.stop() }
+        .onAppear(perform: setupPlayerIfNeeded)
+        .onDisappear(perform: pausePlayer)
     }
 }
 
@@ -36,12 +38,9 @@ private extension LessonPlayerView {
     @ViewBuilder
     var playerSection: some View {
         if item.hlsURL != nil {
-            LessonVideoSurface(player: presenter.player)
+            VideoPlayer(player: player)
                 .aspectRatio(16 / 9, contentMode: .fit)
                 .background(.black)
-                .overlay {
-                    LessonControls(presenter: presenter)
-                }
         } else {
             ContentUnavailableView(
                 "Video Unavailable",
@@ -84,6 +83,31 @@ private extension LessonPlayerView {
         }
         .frame(maxWidth: .infinity, alignment: .leading)
         .padding(.horizontal, 16)
+    }
+
+    // MARK: - Player Lifecycle
+
+    func setupPlayerIfNeeded() {
+        guard let hlsURL = item.hlsURL else { return }
+        let avPlayer = player ?? AVPlayer(url: hlsURL)
+        player = avPlayer
+
+        if !item.isCompleted, item.positionSeconds > 0, !hasSeekedToInitialPosition {
+            hasSeekedToInitialPosition = true
+            let targetTime = CMTime(seconds: Double(item.positionSeconds), preferredTimescale: 600)
+            avPlayer.seek(to: targetTime) { _ in
+                Task { @MainActor in
+                    guard player === avPlayer else { return }
+                    avPlayer.play()
+                }
+            }
+        } else {
+            avPlayer.play()
+        }
+    }
+
+    func pausePlayer() {
+        player?.pause()
     }
 
     // MARK: - Helpers
