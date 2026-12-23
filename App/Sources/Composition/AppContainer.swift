@@ -7,6 +7,7 @@
 
 import CoreModels
 import Networking
+import GraphQLInterface
 import Authentication
 import AuthenticationInterface
 import Auth
@@ -24,6 +25,7 @@ protocol AppContainer: AnyObject {
     var profileAssembly: any ProfileAssembly { get }
 
     var authSessionService: any AuthSessionService { get }
+    var graphQLClient: any GraphQLClient { get }
     var courseRepository: any CourseRepository { get }
     var profileRepository: any ProfileRepository { get }
 
