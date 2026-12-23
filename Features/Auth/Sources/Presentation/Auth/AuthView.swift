@@ -1,4 +1,3 @@
-//
 //  AuthView.swift
 //  Learnly
 //
@@ -6,6 +5,7 @@
 //
 
 import SwiftUI
+import AuthInterface
 
 struct AuthView: View {
     @State private var presenter: AuthPresenter
@@ -13,56 +13,63 @@ struct AuthView: View {
     @State private var ignoreNextBlur = false
     @FocusState private var focusedField: AuthField?
 
-    // MARK: - Lifecycle
+    private let makeForgotPasswordView: (String) -> AnyView
+    private let makeResetPasswordView: (String) -> AnyView
 
-    init(presenter: AuthPresenter) {
+    init(
+        presenter: AuthPresenter,
+        makeForgotPasswordView: @escaping (String) -> AnyView,
+        makeResetPasswordView: @escaping (String) -> AnyView
+    ) {
         self._presenter = State(initialValue: presenter)
+        self.makeForgotPasswordView = makeForgotPasswordView
+        self.makeResetPasswordView = makeResetPasswordView
     }
 
-    // MARK: - Body
-
     public var body: some View {
-        NavigationStack {
-            Form {
-                noticeBannerSection
-                modePickerSection
-                credentialsSection
-                errorBannerSection
-                submitButtonSection
+        Form {
+            noticeBannerSection
+            modePickerSection
+            credentialsSection
+            errorBannerSection
+            submitButtonSection
+        }
+        .navigationTitle(presenter.selectedAuthMode.navigationTitle)
+        .navigationDestination(for: AuthRoute.self) { route in
+            destination(for: route)
+        }
+        .navigationDestination(for: AuthDeepLinkRoute.self) { route in
+            destination(for: route)
+        }
+        .scrollDismissesKeyboard(.interactively)
+        .animation(.snappy, value: presenter.selectedAuthMode)
+        .animation(.default, value: presenter.nameError)
+        .animation(.default, value: presenter.emailError)
+        .animation(.default, value: presenter.passwordError)
+        .animation(.default, value: presenter.submissionError)
+        .animation(.default, value: presenter.noticeMessage)
+        .task {
+            await presenter.loadNotice()
+        }
+        .onChange(of: presenter.selectedAuthMode) {
+            if focusedField != nil {
+                ignoreNextBlur = true
+                focusedField = nil
             }
-            .navigationTitle(presenter.selectedAuthMode.navigationTitle)
-            .scrollDismissesKeyboard(.interactively)
-            .animation(.snappy, value: presenter.selectedAuthMode)
-            .animation(.default, value: presenter.nameError)
-            .animation(.default, value: presenter.emailError)
-            .animation(.default, value: presenter.passwordError)
-            .animation(.default, value: presenter.submissionError)
-            .animation(.default, value: presenter.noticeMessage)
-            .task {
-                await presenter.loadNotice()
+        }
+        .onChange(of: focusedField) { previousField, _ in
+            if ignoreNextBlur {
+                ignoreNextBlur = false
+                return
             }
-            .onChange(of: presenter.selectedAuthMode) {
-                if focusedField != nil {
-                    ignoreNextBlur = true
-                    focusedField = nil
-                }
-            }
-            .onChange(of: focusedField) { previousField, _ in
-                if ignoreNextBlur {
-                    ignoreNextBlur = false
-                    return
-                }
-                guard let previousField else { return }
-                presenter.didEndEditing(previousField)
-            }
-            .onDisappear {
-                presenter.cancelSubmission()
-            }
+            guard let previousField else { return }
+            presenter.didEndEditing(previousField)
+        }
+        .onDisappear {
+            presenter.cancelSubmission()
         }
     }
 }
-
-// MARK: - Sections
 
 private extension AuthView {
     var modePickerSection: some View {
@@ -94,10 +101,26 @@ private extension AuthView {
         } header: {
             Text("Account")
         } footer: {
-            if presenter.selectedAuthMode == .signup {
-                let minLen = AuthPresenter.minimumPasswordLength
-                let maxLen = AuthPresenter.maximumPasswordLength
-                Text("Password must be \(minLen)–\(maxLen) characters (\(presenter.password.count)/\(maxLen)).")
+            VStack {
+                if presenter.selectedAuthMode == .login {
+                    HStack {
+                        Spacer()
+
+                        Button {
+                            presenter.forgotPassword()
+                        } label: {
+                            Text("Forgot password?")
+                                .dynamicTypeSize(.small)
+                        }
+                        .buttonStyle(.borderless)
+                    }
+                }
+
+                if presenter.selectedAuthMode == .signup {
+                    let minLen = AuthPresenter.minimumPasswordLength
+                    let maxLen = AuthPresenter.maximumPasswordLength
+                    Text("Password must be \(minLen)–\(maxLen) characters (\(presenter.password.count)/\(maxLen)).")
+                }
             }
         }
         .disabled(presenter.isLoading)
@@ -206,29 +229,12 @@ private extension AuthView {
     }
 
     var emailFieldRow: some View {
-        VStack(alignment: .leading, spacing: 6) {
-            HStack(spacing: 12) {
-                Image(systemName: "envelope")
-                    .foregroundStyle(presenter.emailError == nil ? Color.secondary : Color.red)
-                    .frame(width: 20)
-                    .accessibilityHidden(true)
-
-                TextField("Email", text: $presenter.email)
-                    .textContentType(.emailAddress)
-                    .keyboardType(.emailAddress)
-                    .textInputAutocapitalization(.never)
-                    .autocorrectionDisabled()
-                    .submitLabel(.next)
-                    .focused($focusedField, equals: .email)
-                    .onSubmit {
-                        focusedField = .password
-                    }
+        EmailField(email: $presenter.email, error: presenter.emailError)
+            .submitLabel(.next)
+            .focused($focusedField, equals: .email)
+            .onSubmit {
+                focusedField = .password
             }
-
-            if let error = presenter.emailError {
-                fieldErrorLabel(error)
-            }
-        }
     }
 
     var passwordFieldRow: some View {
@@ -290,6 +296,24 @@ private extension AuthView {
             focusedField = invalidField
         } else {
             focusedField = nil
+        }
+    }
+
+    @ViewBuilder
+    func destination(for route: AuthRoute) -> some View {
+        switch route {
+        case .forgotPassword(let initialEmail):
+            makeForgotPasswordView(initialEmail)
+        case .resetPassword(let token):
+            makeResetPasswordView(token)
+        }
+    }
+
+    @ViewBuilder
+    func destination(for route: AuthDeepLinkRoute) -> some View {
+        switch route {
+        case .resetPassword(let token):
+            makeResetPasswordView(token)
         }
     }
 }

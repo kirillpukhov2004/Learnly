@@ -24,29 +24,34 @@ struct AuthGateView: View {
     }
 
     var body: some View {
-        Group {
-            switch presenter.state {
-            case .loading:
-                ProgressView()
-            case .unauthenticated:
-                makeAuthView()
-            case .authenticated:
-                makeAppTabView()
-            case .restoreFailed(let message):
-                ContentUnavailableView {
-                    Label("Connection Error", systemImage: "wifi.exclamationmark")
-                } description: {
-                    Text(message)
-                } actions: {
-                    Button("Retry") {
-                        Task { await presenter.retryRestoreSession() }
+        NavigationStack(path: $presenter.path) {
+            Group {
+                switch presenter.state {
+                case .loading:
+                    ProgressView()
+                case .unauthenticated:
+                    makeAuthView()
+                case .authenticated:
+                    makeAppTabView()
+                case .restoreFailed(let message):
+                    ContentUnavailableView {
+                        Label("Connection Error", systemImage: "wifi.exclamationmark")
+                    } description: {
+                        Text(message)
+                    } actions: {
+                        Button("Retry") {
+                            Task { await presenter.retryRestoreSession() }
+                        }
+                        .buttonStyle(.borderedProminent)
                     }
-                    .buttonStyle(.borderedProminent)
                 }
             }
         }
         .task {
             await presenter.task()
+        }
+        .onOpenURL { url in
+            presenter.handleOpenURL(url)
         }
     }
 }

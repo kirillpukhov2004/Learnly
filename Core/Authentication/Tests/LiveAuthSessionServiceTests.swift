@@ -143,6 +143,12 @@ private actor StubAuthRepository: AuthRepository {
     }
 
     func logOut() async throws {}
+    func forgotPassword(email: String) async throws {}
+
+    func resetPassword(token: String, newPassword: String) async throws -> User {
+        fatalError("Unused in test")
+    }
+
     func deleteAccount() async throws {}
 
     func clearSession() async throws {

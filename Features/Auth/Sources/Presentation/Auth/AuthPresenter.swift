@@ -8,6 +8,7 @@
 import Foundation
 import Observation
 import NetworkingInterface
+import AuthInterface
 
 // MARK: - AuthMode
 
@@ -81,12 +82,12 @@ final class AuthPresenter {
     static let minimumPasswordLength = 8
     static let maximumPasswordLength = 72
     static let maximumNameLength = 50
-    private static let emailPattern = #"^[A-Za-z0-9._%+-]+@([A-Za-z0-9-]+\.)+[A-Za-z]{2,64}$"#
 
     // MARK: - Dependencies
 
     private let interactor: AuthInteractor
     private let router: AuthRouter
+    private let emailValidator = EmailValidator()
 
     // MARK: - Form State
 
@@ -170,6 +171,8 @@ final class AuthPresenter {
     func loadNotice() async {
         guard let notice = await interactor.consumeNotice() else { return }
         switch notice {
+        case .resettingPassword:
+            noticeMessage = "Email has been sent."
         case .accountDeleted:
             noticeMessage = "Your account has been deleted."
         }
@@ -199,6 +202,10 @@ final class AuthPresenter {
         if !value.isEmpty {
             touchedFields.insert(field)
         }
+    }
+
+    func forgotPassword() {
+        router.openForgotPassword(initialEmail: email)
     }
 
     @discardableResult
@@ -305,20 +312,10 @@ private extension AuthPresenter {
         if trimmed.isEmpty {
             return "Please enter your email."
         }
-        if !isValidEmail(trimmed) {
+        if !emailValidator.isValid(trimmed) {
             return "Please enter a valid email address."
         }
         return nil
-    }
-
-    func isValidEmail(_ value: String) -> Bool {
-        guard value.range(of: Self.emailPattern, options: .regularExpression) != nil,
-              let localPart = value.split(separator: "@").first else {
-            return false
-        }
-        return !localPart.hasPrefix(".")
-            && !localPart.hasSuffix(".")
-            && !localPart.contains("..")
     }
 
     func validatePassword() -> String? {

@@ -33,11 +33,20 @@ let project = Project(
             product: .app,
             bundleId: "com.pukhau.learnly",
             deploymentTargets: .iOS("17.0"),
-            infoPlist: .extendingDefault(with: ["UILaunchScreen": [:]]),
+            infoPlist: .extendingDefault(with: [
+                "UILaunchScreen": [:],
+                "CFBundleURLTypes": [
+                    [
+                        "CFBundleURLName": "com.pukhau.learnly",
+                        "CFBundleURLSchemes": ["learnly"]
+                    ]
+                ]
+            ]),
             sources: ["Sources/**"],
             scripts: [swiftLintScript],
             dependencies: [
                 .core("CoreModels"),
+                .core("Navigation"),
                 .core("Networking"),
                 .core("Authentication"),
                 .coreInterface("Authentication"),
