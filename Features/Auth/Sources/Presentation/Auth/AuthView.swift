@@ -33,6 +33,7 @@ struct AuthView: View {
             credentialsSection
             errorBannerSection
             submitButtonSection
+            oauthSection
         }
         .navigationTitle(presenter.selectedAuthMode.navigationTitle)
         .navigationDestination(for: AuthRoute.self) { route in
@@ -123,7 +124,7 @@ private extension AuthView {
                 }
             }
         }
-        .disabled(presenter.isLoading)
+        .disabled(presenter.isAnyAuthInProgress)
     }
 
     @ViewBuilder
@@ -197,6 +198,30 @@ private extension AuthView {
             .listRowInsets(EdgeInsets())
             .listRowBackground(Color.clear)
         }
+    }
+
+    @ViewBuilder
+    var oauthSection: some View {
+        Section {
+            Button {
+                presenter.logInWithGitHub()
+            } label: {
+                HStack(spacing: 8) {
+                    if presenter.isOAuthLoading {
+                        ProgressView()
+                    }
+                    Text("Continue with GitHub")
+                        .fontWeight(.bold)
+                }
+                .frame(maxWidth: .infinity)
+                .padding(.vertical, 4)
+            }
+            .buttonStyle(.bordered)
+            .controlSize(.large)
+            .listRowInsets(EdgeInsets())
+            .listRowBackground(Color.clear)
+        }
+        .disabled(presenter.isOAuthDisabled)
     }
 }
 

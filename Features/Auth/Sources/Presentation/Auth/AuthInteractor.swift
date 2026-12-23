@@ -20,6 +20,10 @@ final class AuthInteractor {
         try await authSessionService.logIn(email: email, password: password)
     }
 
+    func loginWithGitHub() async throws {
+        try await authSessionService.logInWithGitHub()
+    }
+
     func signup(email: String, password: String, name: String?) async throws {
         try await authSessionService.signUp(email: email, password: password, name: name)
     }
