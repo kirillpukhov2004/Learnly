@@ -1,0 +1,25 @@
+query Course($id: ID!) {
+  course(id: $id) {
+    id
+    title
+    description
+    category
+    coverUrl
+    createdAt
+    lessonsCount
+    totalDurationSec
+    lessons {
+      id
+      courseId
+      position
+      title
+      durationSec
+      hlsUrl
+      progress {
+        positionSec
+        completed
+        updatedAt
+      }
+    }
+  }
+}
