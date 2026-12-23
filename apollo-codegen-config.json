@@ -1,0 +1,38 @@
+{
+  "schemaNamespace": "GraphQLAPI",
+  "input": {
+    "operationSearchPaths": [
+      "Core/GraphQLAPI/Operations/**/*.graphql"
+    ],
+    "schemaSearchPaths": [
+      "Core/GraphQLAPI/Schema/**/*.graphqls"
+    ]
+  },
+  "output": {
+    "testMocks": {
+      "none": {}
+    },
+    "schemaTypes": {
+      "path": "./Core/GraphQLAPI/Sources/Generated",
+      "moduleType": {
+        "other": {}
+      }
+    },
+    "operations": {
+      "inSchemaModule": {}
+    }
+  },
+  "schemaDownload": {
+    "downloadMethod": {
+      "introspection": {
+        "endpointURL": "https://learnly-backend-ydxa.onrender.com/graphql",
+        "httpMethod": {
+          "POST": {}
+        },
+        "includeDeprecatedInputValues": false,
+        "outputFormat": "SDL"
+      }
+    },
+    "outputPath": "./Core/GraphQLAPI/Schema/schema.graphqls"
+  }
+}

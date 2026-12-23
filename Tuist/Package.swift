@@ -15,8 +15,6 @@ import PackageDescription
 let package = Package(
     name: "Learnly",
     dependencies: [
-        // Add your own dependencies here:
-        // .package(url: "https://github.com/Alamofire/Alamofire", from: "5.0.0"),
-        // You can read more about dependencies here: https://tuist.dev/en/docs/guides/features/projects/dependencies
+        .package(url: "https://github.com/apollographql/apollo-ios.git", from: "2.6.0")
     ]
 )
