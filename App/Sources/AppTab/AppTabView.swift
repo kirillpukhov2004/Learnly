@@ -6,21 +6,26 @@
 //
 
 import SwiftUI
+import Catalog
 
 struct AppTabView: View {
     @State private var router: AppTabRouter
+    @State private var courseProgress = CatalogProgress()
 
+    private let makeCourseView: (UUID) -> AnyView
     private let makeCatalogView: () -> AnyView
     private let makeShortsView: () -> AnyView
     private let makeProfileView: () -> AnyView
 
     init(
         router: AppTabRouter,
+        makeCourseView: @escaping (UUID) -> AnyView,
         makeCatalogView: @escaping () -> AnyView,
         makeShortsView: @escaping () -> AnyView,
         makeProfileView: @escaping () -> AnyView
     ) {
         self._router = State(initialValue: router)
+        self.makeCourseView = makeCourseView
         self.makeCatalogView = makeCatalogView
         self.makeShortsView = makeShortsView
         self.makeProfileView = makeProfileView
@@ -58,6 +63,7 @@ struct AppTabView: View {
             }
             .tag(AppTab.profile)
         }
+        .environment(courseProgress)
     }
 }
 
@@ -74,7 +80,7 @@ extension AppTabView {
     func destination(for route: CatalogExternalRoute) -> some View {
         switch route {
         case .courseDetails(let courseID):
-            CourseView(courseID: courseID)
+            makeCourseView(courseID)
         case .lessonPlayer(let item):
             LessonPlayerView(item: item)
         }
