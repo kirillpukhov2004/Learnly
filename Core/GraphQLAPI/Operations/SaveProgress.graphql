@@ -1,0 +1,10 @@
+mutation SaveProgress($lessonId: ID!, $positionSec: Int!, $completed: Boolean) {
+  saveProgress(lessonId: $lessonId, positionSec: $positionSec, completed: $completed) {
+    id
+    progress {
+      positionSec
+      completed
+      updatedAt
+    }
+  }
+}

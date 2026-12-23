@@ -1,0 +1,35 @@
+query Me {
+  me {
+    id
+    email
+    displayName
+    avatarUrl
+    hasPassword
+    githubLinked
+    createdAt
+  }
+}
+
+query Profile($id: ID!) {
+  profile(id: $id) {
+    id
+    displayName
+    avatarUrl
+  }
+}
+
+mutation UpdateProfile($displayName: String!) {
+  updateProfile(displayName: $displayName) {
+    id
+    email
+    displayName
+    avatarUrl
+    hasPassword
+    githubLinked
+    createdAt
+  }
+}
+
+mutation DeleteAccount {
+  deleteAccount
+}

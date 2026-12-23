@@ -1,0 +1,21 @@
+query Courses($first: Int = 20, $category: CourseCategory, $search: String, $after: String) {
+  courses(first: $first, category: $category, search: $search, after: $after) {
+    edges {
+      cursor
+      node {
+        id
+        title
+        description
+        category
+        coverUrl
+        createdAt
+        lessonsCount
+        totalDurationSec
+      }
+    }
+    pageInfo {
+      hasNextPage
+      endCursor
+    }
+  }
+}

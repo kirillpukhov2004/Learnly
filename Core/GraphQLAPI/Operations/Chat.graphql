@@ -1,0 +1,36 @@
+query Messages($lessonId: ID!, $first: Int = 30, $after: String) {
+  messages(lessonId: $lessonId, first: $first, after: $after) {
+    edges {
+      cursor
+      node {
+        id
+        lessonId
+        text
+        createdAt
+        author {
+          id
+          displayName
+          avatarUrl
+        }
+      }
+    }
+    pageInfo {
+      hasNextPage
+      endCursor
+    }
+  }
+}
+
+mutation SendMessage($lessonId: ID!, $text: String!) {
+  sendMessage(lessonId: $lessonId, text: $text) {
+    id
+    lessonId
+    text
+    createdAt
+    author {
+      id
+      displayName
+      avatarUrl
+    }
+  }
+}
