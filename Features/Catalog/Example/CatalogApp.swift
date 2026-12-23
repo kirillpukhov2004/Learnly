@@ -20,23 +20,22 @@ final class ExampleCatalogExternalRouter: CatalogExternalRouter {
     func openLessonPlayer(for item: ContinueWatching) {
         lastEvent = "Opened Lesson: \(item.lessonTitle)"
     }
-
-    func openCourseDetails(_ courseID: UUID) {
-        lastEvent = "Opened Course: \(courseID.uuidString)"
-    }
 }
 
 @main
 struct CatalogApp: App {
     @State private var externalRouter = ExampleCatalogExternalRouter()
 
+    @State private var path = NavigationPath()
+
     private let assembly: any CatalogAssembly = LiveCatalogAssembly()
     private let courseRepository: any CourseRepository = MockCourseRepository()
 
     var body: some Scene {
         WindowGroup {
-            NavigationStack {
+            NavigationStack(path: $path) {
                 assembly.build(
+                    path: $path,
                     externalRouter: externalRouter,
                     repository: courseRepository
                 )

@@ -9,5 +9,9 @@ import SwiftUI
 
 public protocol CatalogAssembly {
     @MainActor
-    func build(externalRouter: any CatalogExternalRouter, repository: any CourseRepository) -> AnyView
+    func build(
+        path: Binding<NavigationPath>,
+        externalRouter: any CatalogExternalRouter,
+        repository: any CourseRepository
+    ) -> AnyView
 }

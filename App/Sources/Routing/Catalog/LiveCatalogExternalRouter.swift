@@ -15,8 +15,4 @@ final class LiveCatalogExternalRouter: CatalogExternalRouter {
     func openLessonPlayer(for item: ContinueWatching) {
         appTabRouter?.catalogNavigationRouter.path.append(CatalogExternalRoute.lessonPlayer(item))
     }
-
-    func openCourseDetails(_ courseID: UUID) {
-        appTabRouter?.catalogNavigationRouter.path.append(CatalogExternalRoute.courseDetails(courseID))
-    }
 }

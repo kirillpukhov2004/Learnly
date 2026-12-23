@@ -26,6 +26,46 @@ final class CatalogPresenter {
     private(set) var isLoadingMore = false
     var alertMessage: String?
 
+    private var completedCounts: [UUID: Int] = [:]
+    private var activeID: UUID?
+
+    struct Card: Identifiable {
+        let course: CourseSummary
+        let completed: Int?
+        let isActive: Bool
+
+        var id: UUID { course.id }
+
+        var fraction: Double? {
+            guard let completed, course.lessonsCount > 0 else { return nil }
+            return Double(completed) / Double(course.lessonsCount)
+        }
+    }
+
+    var featured: Card? {
+        guard case .loaded(let courses) = state else { return nil }
+        return (courses.first { $0.id == activeID } ?? courses.first).map(card)
+    }
+
+    var moreCourses: [Card] {
+        guard case .loaded(let courses) = state else { return [] }
+        let featuredID = featured?.id
+        return courses.filter { $0.id != featuredID }.map(card)
+    }
+
+    private func card(for course: CourseSummary) -> Card {
+        Card(course: course, completed: completedCounts[course.id], isActive: course.id == activeID)
+    }
+
+    func recordProgress(for id: UUID, completed: Int, inProgress: Bool) {
+        completedCounts[id] = completed
+        if inProgress {
+            activeID = id
+        } else if activeID == id {
+            activeID = nil
+        }
+    }
+
     private var hasMoreCourseSummaries = true
     private var loadGeneration = 0
 

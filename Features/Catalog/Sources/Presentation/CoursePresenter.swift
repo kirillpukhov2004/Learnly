@@ -14,14 +14,16 @@ final class CoursePresenter {
     }
 
     private(set) var state: State = .loading
-    private let courseID: UUID
-    private let repository: any CourseRepository
-    private let router: any CatalogExternalRouter
+    private let interactor: CourseInteractor
+    private let router: CourseRouter
+    private let onProgress: (Int, Bool) -> Void
+    private(set) var completedCount = 0
+    private(set) var hasStarted = false
 
-    init(courseID: UUID, repository: any CourseRepository, router: any CatalogExternalRouter) {
-        self.courseID = courseID
-        self.repository = repository
+    init(interactor: CourseInteractor, router: CourseRouter, onProgress: @escaping (Int, Bool) -> Void) {
+        self.interactor = interactor
         self.router = router
+        self.onProgress = onProgress
     }
 
     var nextLesson: ContinueWatching? {
@@ -32,7 +34,7 @@ final class CoursePresenter {
     func load() async {
         state = .loading
         do {
-            let course = try await repository.fetchCourseDetails(with: courseID)
+            let course = try await interactor.load()
             try Task.checkCancellation()
             guard let course, !course.lessons.isEmpty else {
                 state = .empty
@@ -53,7 +55,10 @@ final class CoursePresenter {
                     updatedAt: lesson.progress?.updatedAt
                 )
             }
+            completedCount = lessons.filter(\.isCompleted).count
+            hasStarted = lessons.contains { $0.progress > 0 }
             state = .loaded(course, lessons)
+            onProgress(completedCount, hasStarted && nextLesson != nil)
         } catch {
             if !Task.isCancelled {
                 state = .error
@@ -67,6 +72,6 @@ final class CoursePresenter {
     }
 
     func select(_ lesson: ContinueWatching) {
-        router.openLessonPlayer(for: lesson)
+        router.showLesson(lesson)
     }
 }

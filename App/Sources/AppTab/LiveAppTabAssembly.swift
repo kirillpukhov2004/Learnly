@@ -6,24 +6,18 @@
 //
 
 import SwiftUI
-import Catalog
 
 struct LiveAppTabAssembly: AppTabAssembly {
     @MainActor
     func build(container: AppContainer) -> AnyView {
         let router = LiveAppTabRouter()
+        @Bindable var navigation = router.catalogNavigationRouter
         return AnyView(
             AppTabView(
                 router: router,
-                makeCourseView: { courseID in
-                    AnyView(CourseView(
-                        courseID: courseID,
-                        repository: container.courseRepository,
-                        router: router.catalogExternalRouter
-                    ))
-                },
                 makeCatalogView: {
                     container.catalogAssembly.build(
+                        path: $navigation.path,
                         externalRouter: router.catalogExternalRouter,
                         repository: container.courseRepository
                     )

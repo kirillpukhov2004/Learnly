@@ -10,8 +10,12 @@ struct CoursePresenterTests {
     private let repository = MockCourseRepository()
     private let router = MockCatalogExternalRouter()
 
-    private func makePresenter() -> CoursePresenter {
-        CoursePresenter(courseID: CatalogFixtures.defaultCourseDetails.id, repository: repository, router: router)
+    private func makePresenter(onProgress: @escaping (Int, Bool) -> Void = { _, _ in }) -> CoursePresenter {
+        CoursePresenter(
+            interactor: CourseInteractor(courseID: CatalogFixtures.defaultCourseDetails.id, repository: repository),
+            router: CourseRouter(externalRouter: router),
+            onProgress: onProgress
+        )
     }
 
     @Test
@@ -39,7 +43,12 @@ struct CoursePresenterTests {
 
     @Test
     func continueResumesFirstIncompleteLessonInCourseOrder() async throws {
-        let presenter = makePresenter()
+        var completed: Int?
+        var active: Bool?
+        let presenter = makePresenter {
+            completed = $0
+            active = $1
+        }
         var first = CatalogFixtures.lesson()
         first.progress = .init(lessonID: first.id, position: .zero, isCompleted: true)
         var second = CatalogFixtures.lesson(id: UUID(), position: 2, duration: .seconds(60))
@@ -52,6 +61,9 @@ struct CoursePresenterTests {
             Issue.record("Expected course content")
             return
         }
+        #expect(completed == 1)
+        #expect(active == true)
+        #expect(presenter.hasStarted)
         #expect(lessons.map(\.progress) == [1, 0.5, 0])
         presenter.continueCourse()
         let item = try #require(router.openedLessons.first)
