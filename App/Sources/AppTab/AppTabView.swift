@@ -73,8 +73,6 @@ extension AppTabView {
     @ViewBuilder
     func destination(for route: CatalogExternalRoute) -> some View {
         switch route {
-        case .courseDetails(let courseID):
-            CourseView(courseID: courseID)
         case .lessonPlayer(let item):
             LessonPlayerView(item: item)
         }

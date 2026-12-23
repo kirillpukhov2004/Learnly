@@ -11,11 +11,13 @@ struct LiveAppTabAssembly: AppTabAssembly {
     @MainActor
     func build(container: AppContainer) -> AnyView {
         let router = LiveAppTabRouter()
+        @Bindable var navigation = router.catalogNavigationRouter
         return AnyView(
             AppTabView(
                 router: router,
                 makeCatalogView: {
                     container.catalogAssembly.build(
+                        path: $navigation.path,
                         externalRouter: router.catalogExternalRouter,
                         repository: container.courseRepository
                     )
