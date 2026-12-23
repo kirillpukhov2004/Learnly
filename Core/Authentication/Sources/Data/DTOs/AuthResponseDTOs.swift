@@ -15,3 +15,16 @@ struct AuthResponseDTO: Decodable, Sendable {
     let refreshToken: String
     let user: UserDTO
 }
+
+extension AuthResponseDTO {
+    func toAuthTokens() throws -> AuthTokens {
+        guard let expiresAtDate = ISO8601DateParser.parse(expiresAt) else {
+            throw DTOMappingError.invalidData(key: "expiresAt", value: expiresAt)
+        }
+        return AuthTokens(
+            accessToken: accessToken,
+            refreshToken: refreshToken,
+            expiresAt: expiresAtDate
+        )
+    }
+}
