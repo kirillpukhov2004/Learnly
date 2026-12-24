@@ -8,6 +8,8 @@
 import Foundation
 import CoreModels
 import NetworkingInterface
+import GraphQLInterface
+import GraphQLAPI
 import CatalogInterface
 
 // MARK: - CourseRepository
@@ -17,11 +19,13 @@ public final class LiveCourseRepository: CourseRepository {
     // MARK: Dependencies
 
     private let apiClient: any APIClient
+    private let graphQLClient: any GraphQLClient
 
     // MARK: - Lifecycle
 
-    public init(apiClient: any APIClient) {
+    public init(apiClient: any APIClient, graphQLClient: any GraphQLClient) {
         self.apiClient = apiClient
+        self.graphQLClient = graphQLClient
     }
 
     // MARK: - Protocol Implementation
@@ -56,9 +60,13 @@ public final class LiveCourseRepository: CourseRepository {
     }
 
     public func updateLessonProgress(for lessonID: UUID, position: Duration, completed: Bool) async throws {
-        let positionSec = max(0, Int(position.components.seconds))
-        let dto = UpdateLessonProgressRequestDTO(positionSec: positionSec, completed: completed)
-        return try await apiClient.data(CoursesEndpoint.updateLessonProgress(lessonID: lessonID.uuidString, dto))
+        let positionSec = Int32(clamping: max(0, position.components.seconds))
+        let mutation = SaveProgressMutation(
+            lessonId: lessonID.uuidString,
+            positionSec: positionSec,
+            completed: .some(completed)
+        )
+        _ = try await graphQLClient.perform(mutation)
     }
 
     public func makeCourseSummariesPaginator(

@@ -11,7 +11,6 @@ import NetworkingInterface
 enum CoursesEndpoint: Endpoint {
     case courses(CoursesRequestDTO)
     case course(courseID: String)
-    case updateLessonProgress(lessonID: String, UpdateLessonProgressRequestDTO)
 
     var path: String {
         switch self {
@@ -19,8 +18,6 @@ enum CoursesEndpoint: Endpoint {
             return "api/v1/courses"
         case .course(let courseID):
             return "api/v1/courses/\(courseID)"
-        case .updateLessonProgress(let lessonID, _):
-            return "api/v1/lessons/\(lessonID)/progress"
         }
     }
 
@@ -28,8 +25,6 @@ enum CoursesEndpoint: Endpoint {
         switch self {
         case .courses, .course:
             return .get
-        case .updateLessonProgress:
-            return .put
         }
     }
 
@@ -47,7 +42,7 @@ enum CoursesEndpoint: Endpoint {
             if let search = dto.search, !search.isEmpty { items.append(URLQueryItem(name: "search", value: search)) }
             if let cursor = dto.cursor, !cursor.isEmpty { items.append(URLQueryItem(name: "cursor", value: cursor)) }
             return items
-        case .course, .updateLessonProgress:
+        case .course:
             return []
         }
     }
@@ -56,8 +51,6 @@ enum CoursesEndpoint: Endpoint {
         switch self {
         case .courses, .course:
             return nil
-        case .updateLessonProgress(_, let dto):
-            return .json(parameters: dto)
         }
     }
 }
