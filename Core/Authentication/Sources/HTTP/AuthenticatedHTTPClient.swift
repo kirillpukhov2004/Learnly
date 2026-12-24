@@ -76,6 +76,32 @@ public actor AuthenticatedHTTPClient: HTTPClient {
         self.now = now
     }
 
+    // MARK: - Token Provider
+
+    public func validAccessToken() async throws -> String {
+        guard let storedTokens = try await tokenStorage.load() else {
+            throw HTTPClientError.authenticationRequired
+        }
+
+        if shouldRefresh(storedTokens) {
+            return try await refreshIfNeeded(staleTokens: storedTokens).accessToken
+        }
+
+        return storedTokens.accessToken
+    }
+
+    public func refreshAccessToken(afterUnauthorizedToken staleToken: String) async throws -> String {
+        guard let currentTokens = try await tokenStorage.load() else {
+            throw HTTPClientError.authenticationRequired
+        }
+
+        if currentTokens.accessToken != staleToken {
+            return currentTokens.accessToken
+        }
+
+        return try await refreshIfNeeded(staleTokens: currentTokens).accessToken
+    }
+
     // MARK: - HTTPClient
 
     public func data(_ request: URLRequest) async throws -> (Data, HTTPURLResponse) {
