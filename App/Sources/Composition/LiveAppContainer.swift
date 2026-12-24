@@ -56,8 +56,10 @@ final class LiveAppContainer: AppContainer {
         )
         let authRepository = LiveAuthRepository(apiClient: apiClient, tokenStorage: tokenStorage)
         self.authSessionService = LiveAuthSessionService(repository: authRepository)
+        let tokenProvider = AuthenticatedGraphQLTokenProvider(client: authenticatedClient)
         self.graphQLClient = LiveGraphQLClient(
-            endpointURL: LiveAppContainer.baseURL.appendingPathComponent("graphql")
+            endpointURL: LiveAppContainer.baseURL.appendingPathComponent("graphql"),
+            interceptorProvider: AuthorizedInterceptorProvider(tokenProvider: tokenProvider)
         )
         self.courseRepository = LiveCourseRepository(apiClient: apiClient)
         self.profileRepository = LiveProfileRepository(apiClient: apiClient)
@@ -67,5 +69,17 @@ final class LiveAppContainer: AppContainer {
         self.authAssembly = LiveAuthAssembly()
         self.catalogAssembly = LiveCatalogAssembly()
         self.profileAssembly = LiveProfileAssembly()
+    }
+}
+
+private struct AuthenticatedGraphQLTokenProvider: GraphQLAuthTokenProvider {
+    let client: AuthenticatedHTTPClient
+
+    func validAccessToken() async throws -> String {
+        try await client.validAccessToken()
+    }
+
+    func refreshAccessToken(afterUnauthorizedToken staleToken: String) async throws -> String {
+        try await client.refreshAccessToken(afterUnauthorizedToken: staleToken)
     }
 }
