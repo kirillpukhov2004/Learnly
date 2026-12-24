@@ -15,14 +15,19 @@ let project = Project.feature(
     ],
     dependencies: [
         .core("CoreModels"),
-        .coreInterface("Networking")
+        .coreInterface("Networking"),
+        .coreInterface("GraphQL"),
+        .core("GraphQLAPI")
     ],
     testingDependencies: [
         .core("CoreModels")
     ],
     testsDependencies: [
         .coreInterface("Networking"),
-        .coreTesting("Networking")
+        .coreTesting("Networking"),
+        .coreInterface("GraphQL"),
+        .coreTesting("GraphQL"),
+        .core("GraphQLAPI")
     ],
     exampleDependencies: [
         .core("CoreModels")

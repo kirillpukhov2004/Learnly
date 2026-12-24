@@ -7,9 +7,13 @@
 
 import Foundation
 import Testing
+@_spi(Execution) @_spi(Unsafe) import ApolloAPI
 @testable import Catalog
 import CatalogInterface
 import CoreModels
+import GraphQLAPI
+import GraphQLInterface
+import GraphQLTesting
 import NetworkingInterface
 import NetworkingTesting
 
@@ -36,7 +40,7 @@ struct LiveCourseRepositoryTests {
         }
         """
         let apiClient = MockAPIClient { _ in Data(json.utf8) }
-        let sut = LiveCourseRepository(apiClient: apiClient)
+        let sut = LiveCourseRepository(apiClient: apiClient, graphQLClient: SpyGraphQLClient())
 
         let page = try await sut.fetchCourseSummariesPage(
             category: "iOS",
@@ -73,7 +77,7 @@ struct LiveCourseRepositoryTests {
     func fetchCourseSummariesPageOmitsEmptyFilters() async throws {
         let json = #"{"items": [], "nextCursor": null}"#
         let apiClient = MockAPIClient { _ in Data(json.utf8) }
-        let sut = LiveCourseRepository(apiClient: apiClient)
+        let sut = LiveCourseRepository(apiClient: apiClient, graphQLClient: SpyGraphQLClient())
 
         let page = try await sut.fetchCourseSummariesPage(
             category: "",
@@ -119,7 +123,7 @@ struct LiveCourseRepositoryTests {
         }
         """
         let apiClient = MockAPIClient { _ in Data(json.utf8) }
-        let sut = LiveCourseRepository(apiClient: apiClient)
+        let sut = LiveCourseRepository(apiClient: apiClient, graphQLClient: SpyGraphQLClient())
 
         let details = try #require(try await sut.fetchCourseDetails(with: courseID))
         #expect(details.id == courseID)
@@ -158,40 +162,11 @@ struct LiveCourseRepositoryTests {
         }
         """
         let apiClient = MockAPIClient { _ in Data(json.utf8) }
-        let sut = LiveCourseRepository(apiClient: apiClient)
+        let sut = LiveCourseRepository(apiClient: apiClient, graphQLClient: SpyGraphQLClient())
 
         await #expect(throws: DTOMappingError.self) {
             _ = try await sut.fetchCourseDetails(with: courseID)
         }
-    }
-
-    @Test("updateLessonProgress sends PUT request with expected path and JSON payload")
-    func updateLessonProgressSendsExpectedEndpoint() async throws {
-        struct UpdateLessonProgressPayload: Decodable {
-            let positionSec: Int
-            let completed: Bool
-        }
-
-        let lessonID = try #require(UUID(uuidString: "00000000-0000-4000-8000-000000001001"))
-        let apiClient = MockAPIClient { _ in Data() }
-        let sut = LiveCourseRepository(apiClient: apiClient)
-
-        try await sut.updateLessonProgress(for: lessonID, position: .seconds(125), completed: true)
-
-        let endpoint = try #require(await apiClient.receivedEndpoints.first)
-        #expect(endpoint.path == "api/v1/lessons/\(lessonID.uuidString)/progress")
-        #expect(endpoint.method == .put)
-        #expect(endpoint.requiresAuth == true)
-        #expect(endpoint.queryItems.isEmpty)
-
-        guard case .json(let parameters, let encoder) = endpoint.body else {
-            Issue.record("Expected JSON request body")
-            return
-        }
-        let bodyData = try encoder.encode(parameters)
-        let payload = try JSONDecoder().decode(UpdateLessonProgressPayload.self, from: bodyData)
-        #expect(payload.positionSec == 125)
-        #expect(payload.completed == true)
     }
 
     @Test("makeCourseSummariesPaginator wires repository and query filters")
@@ -214,7 +189,7 @@ struct LiveCourseRepositoryTests {
         }
         """
         let apiClient = MockAPIClient { _ in Data(json.utf8) }
-        let sut = LiveCourseRepository(apiClient: apiClient)
+        let sut = LiveCourseRepository(apiClient: apiClient, graphQLClient: SpyGraphQLClient())
         let paginator = sut.makeCourseSummariesPaginator(category: "iOS", search: "UI", limit: 12)
 
         let (items, hasMore) = try await paginator.nextPage()
@@ -251,7 +226,7 @@ struct LiveCourseRepositoryTests {
         }
         """
         let pageClient = MockAPIClient { _ in Data(pageJSON.utf8) }
-        let pageSUT = LiveCourseRepository(apiClient: pageClient)
+        let pageSUT = LiveCourseRepository(apiClient: pageClient, graphQLClient: SpyGraphQLClient())
 
         let page = try await pageSUT.fetchCourseSummariesPage(category: nil, search: nil, limit: 10, cursor: nil)
         #expect(page.items.count == 2)
@@ -272,10 +247,88 @@ struct LiveCourseRepositoryTests {
         }
         """
         let detailClient = MockAPIClient { _ in Data(detailJSON.utf8) }
-        let detailSUT = LiveCourseRepository(apiClient: detailClient)
-
+        let detailSUT = LiveCourseRepository(apiClient: detailClient, graphQLClient: SpyGraphQLClient())
         let details = try #require(try await detailSUT.fetchCourseDetails(with: courseID))
         #expect(details.coverURL == nil)
         #expect(details.createdAt == nil)
+    }
+}
+
+extension LiveCourseRepositoryTests {
+    @Test("updateLessonProgress performs SaveProgressMutation without REST request")
+    func updateLessonProgressPerformsSaveProgressMutation() async throws {
+        let lessonID = try #require(UUID(uuidString: "00000000-0000-4000-8000-000000001001"))
+        let apiClient = MockAPIClient { _ in Data() }
+        let recorder = MutationRecorder()
+        let graphQLClient = SpyGraphQLClient(
+            performHandler: { mutation in
+                guard let saveMutation = mutation as? SaveProgressMutation else {
+                    throw GraphQLClientError.noData
+                }
+                await recorder.append(saveMutation)
+                return SaveProgressMutation.Data(unsafelyWithData: ["__typename": "Mutation"])
+            }
+        )
+        let sut = LiveCourseRepository(apiClient: apiClient, graphQLClient: graphQLClient)
+
+        try await sut.updateLessonProgress(for: lessonID, position: .seconds(125), completed: true)
+
+        let mutations = await recorder.mutations
+        #expect(mutations.count == 1)
+        let mutation = try #require(mutations.first)
+        #expect(mutation.lessonId == lessonID.uuidString)
+        #expect(mutation.positionSec == 125)
+        #expect(mutation.completed == .some(true))
+        #expect(await apiClient.receivedEndpoints.isEmpty)
+    }
+
+    @Test("updateLessonProgress clamps negative position to zero")
+    func updateLessonProgressClampsNegativePosition() async throws {
+        let lessonID = try #require(UUID(uuidString: "00000000-0000-4000-8000-000000001001"))
+        let apiClient = MockAPIClient { _ in Data() }
+        let recorder = MutationRecorder()
+        let graphQLClient = SpyGraphQLClient(
+            performHandler: { mutation in
+                guard let saveMutation = mutation as? SaveProgressMutation else {
+                    throw GraphQLClientError.noData
+                }
+                await recorder.append(saveMutation)
+                return SaveProgressMutation.Data(unsafelyWithData: ["__typename": "Mutation"])
+            }
+        )
+        let sut = LiveCourseRepository(apiClient: apiClient, graphQLClient: graphQLClient)
+
+        try await sut.updateLessonProgress(for: lessonID, position: .seconds(-15), completed: false)
+
+        let mutation = try #require(await recorder.mutations.first)
+        #expect(mutation.positionSec == 0)
+        #expect(mutation.completed == .some(false))
+    }
+
+    @Test("updateLessonProgress propagates GraphQL errors")
+    func updateLessonProgressPropagatesGraphQLError() async throws {
+        let lessonID = try #require(UUID(uuidString: "00000000-0000-4000-8000-000000001001"))
+        let apiClient = MockAPIClient { _ in Data() }
+        let expectedError = GraphQLClientError.graphQL(
+            errors: [GraphQLOperationError(message: "Unauthorized", code: "UNAUTHENTICATED")]
+        )
+        let graphQLClient = SpyGraphQLClient(
+            performHandler: { _ in
+                throw expectedError
+            }
+        )
+        let sut = LiveCourseRepository(apiClient: apiClient, graphQLClient: graphQLClient)
+
+        await #expect(throws: expectedError) {
+            try await sut.updateLessonProgress(for: lessonID, position: .seconds(42), completed: true)
+        }
+    }
+}
+
+private actor MutationRecorder {
+    private(set) var mutations: [SaveProgressMutation] = []
+
+    func append(_ mutation: SaveProgressMutation) {
+        mutations.append(mutation)
     }
 }

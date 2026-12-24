@@ -61,7 +61,7 @@ final class LiveAppContainer: AppContainer {
             endpointURL: LiveAppContainer.baseURL.appendingPathComponent("graphql"),
             interceptorProvider: AuthorizedInterceptorProvider(tokenProvider: tokenProvider)
         )
-        self.courseRepository = LiveCourseRepository(apiClient: apiClient)
+        self.courseRepository = LiveCourseRepository(apiClient: apiClient, graphQLClient: graphQLClient)
         self.profileRepository = LiveProfileRepository(apiClient: apiClient)
         self.sessionExpiredStream = sessionExpiredStream
 
