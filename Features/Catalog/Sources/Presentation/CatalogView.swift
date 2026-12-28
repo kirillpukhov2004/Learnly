@@ -6,9 +6,35 @@
 //
 
 import SwiftUI
+import CatalogInterface
 
 struct CatalogView: View {
     @State private var presenter: CatalogPresenter
+
+    @State private var isSearching = false
+
+    private var searchText: Binding<String> {
+        Binding(
+            get: { presenter.searchText },
+            set: { presenter.didUpdateSearchText($0) }
+        )
+    }
+
+    private var selectedCategory: Binding<CourseCategory?> {
+        Binding(
+            get: { presenter.selectedCategory },
+            set: { presenter.didSelectCategory($0) }
+        )
+    }
+
+    private var isErrorAlertPresented: Binding<Bool> {
+        Binding(
+            get: { presenter.alertMessage != nil },
+            set: { isPresented in
+                if !isPresented { presenter.dismissAlert() }
+            }
+        )
+    }
 
     init(presenter: CatalogPresenter) {
         self._presenter = State(initialValue: presenter)
@@ -72,8 +98,25 @@ struct CatalogView: View {
                 }
             }
         }
-        .navigationTitle("Catalog")
         .task { await presenter.loadIfNeeded() }
+        .navigationTitle("Catalog")
+        .searchable(text: searchText, isPresented: $isSearching, placement: .automatic)
+        .searchScopes(selectedCategory, activation: .onSearchPresentation) {
+            Text("All").tag(CourseCategory?.none)
+
+            ForEach(presenter.availableCategories) { category in
+                Text(category.displayName).tag(category)
+            }
+        }
+        .onChange(of: isSearching) { _, _ in
+            presenter.clearFilters()
+        }
+        .onSubmit(of: .search) {
+            presenter.submitSearch()
+        }
+        .onDisappear {
+            presenter.cancelTasks()
+        }
         .alert("Error", isPresented: isErrorAlertPresented) {
             Button("OK", role: .cancel) {
                 presenter.dismissAlert()
@@ -81,14 +124,5 @@ struct CatalogView: View {
         } message: {
             Text(presenter.alertMessage ?? "")
         }
-    }
-
-    private var isErrorAlertPresented: Binding<Bool> {
-        Binding(
-            get: { presenter.alertMessage != nil },
-            set: { isPresented in
-                if !isPresented { presenter.dismissAlert() }
-            }
-        )
     }
 }

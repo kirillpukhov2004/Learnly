@@ -7,11 +7,28 @@
 
 import Foundation
 
-public struct CourseCategory: RawRepresentable, Codable, Hashable, Sendable {
+public struct CourseCategory: RawRepresentable, Identifiable, Codable, Hashable, Sendable {
+    public var id: String { rawValue }
+
     public var rawValue: String
 
     public init(rawValue: String) {
         self.rawValue = rawValue
+    }
+
+    public static let ios = Self(rawValue: "ios")
+    public static let design = Self(rawValue: "design")
+    public static let backend = Self(rawValue: "backend")
+
+    public static let allKnown: [CourseCategory] = [.ios, .design, .backend]
+
+    public var displayName: String {
+        switch self {
+        case .ios: "iOS"
+        case .design: "Design"
+        case .backend: "Backend"
+        default: rawValue.capitalized
+        }
     }
 }
 
