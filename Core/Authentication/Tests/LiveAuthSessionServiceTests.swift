@@ -142,6 +142,10 @@ private actor StubAuthRepository: AuthRepository {
         fatalError("Unused in test")
     }
 
+    func logInWithGitHub() async throws -> User {
+        fatalError("Unused in test")
+    }
+
     func logOut() async throws {}
     func forgotPassword(email: String) async throws {}
 

@@ -18,6 +18,11 @@ struct LoginRequestDTO: Encodable, Sendable {
     let password: String
 }
 
+struct GitHubTokenRequestDTO: Encodable, Sendable {
+    let code: String
+    let codeVerifier: String
+}
+
 struct RefreshTokenRequestDTO: Encodable, Sendable {
     let refreshToken: String
 }
