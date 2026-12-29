@@ -12,6 +12,14 @@ struct LearnlyApp: App {
                         await container.authSessionService.invalidateSession()
                     }
                 }
+                .task {
+                    let stream = await container.authSessionService.stateStream()
+                    for await state in stream {
+                        if case .unauthenticated = state {
+                            try? await container.graphQLClient.clearCache()
+                        }
+                    }
+                }
         }
     }
 }
