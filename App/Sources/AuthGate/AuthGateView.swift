@@ -29,7 +29,9 @@ struct AuthGateView: View {
             case .loading:
                 ProgressView()
             case .unauthenticated:
-                makeAuthView()
+                NavigationStack(path: $presenter.path) {
+                    makeAuthView()
+                }
             case .authenticated:
                 makeAppTabView()
             case .restoreFailed(let message):
@@ -47,6 +49,9 @@ struct AuthGateView: View {
         }
         .task {
             await presenter.task()
+        }
+        .onOpenURL { url in
+            presenter.handleOpenURL(url)
         }
     }
 }

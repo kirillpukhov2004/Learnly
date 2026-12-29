@@ -11,16 +11,11 @@ import CatalogInterface
 
 @MainActor
 public final class MockCatalogExternalRouter: CatalogExternalRouter {
-    public private(set) var openedCourseIDs: [UUID] = []
     public private(set) var openedLessons: [ContinueWatching] = []
 
     public init() {}
 
     public func openLessonPlayer(for item: ContinueWatching) {
         openedLessons.append(item)
-    }
-
-    public func openCourseDetails(_ courseID: UUID) {
-        openedCourseIDs.append(courseID)
     }
 }

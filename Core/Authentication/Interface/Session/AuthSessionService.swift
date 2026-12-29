@@ -11,6 +11,8 @@ public protocol AuthSessionService: Sendable {
     func signUp(email: String, password: String, name: String?) async throws
     func logIn(email: String, password: String) async throws
     func logOut() async throws
+    func forgotPassword(email: String) async throws
+    func resetPassword(token: String, newPassword: String) async throws
     func deleteAccount() async throws
     func consumeNotice() async -> AuthNotice?
     func invalidateSession() async
