@@ -345,8 +345,7 @@ private extension AuthPresenter {
                 submissionError = trimmed.isEmpty
                 ? "GitHub sign-in failed. Please try again."
                 : trimmed
-            case .invalidAuthorizeURL,
-                    .presentationContextUnavailable,
+            case .presentationContextUnavailable,
                     .failedToStartSession,
                     .missingAuthorizationCode,
                     .pkceGenerationFailed:

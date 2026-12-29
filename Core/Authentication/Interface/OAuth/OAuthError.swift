@@ -9,7 +9,6 @@ import Foundation
 
 public enum OAuthError: Error {
     case cancelled
-    case invalidAuthorizeURL
     case presentationContextUnavailable
     case failedToStartSession
     case providerError(String)
