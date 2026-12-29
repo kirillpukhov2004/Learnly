@@ -9,6 +9,7 @@ let project = Project.coreService(
     ],
     dependencies: [
         .core("GraphQLAPI"),
+        .coreInterface("Networking"),
         .external(name: "Apollo")
     ],
     testingDependencies: [
@@ -16,6 +17,7 @@ let project = Project.coreService(
         .external(name: "ApolloAPI")
     ],
     testsDependencies: [
+        .coreInterface("Networking"),
         .external(name: "Apollo")
     ]
 )

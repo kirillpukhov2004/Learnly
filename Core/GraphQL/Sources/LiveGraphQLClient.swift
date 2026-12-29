@@ -7,6 +7,7 @@ import Foundation
 import Apollo
 import ApolloAPI
 import GraphQLInterface
+import NetworkingInterface
 
 public final class LiveGraphQLClient: GraphQLClient {
     private let apolloClient: ApolloClient
@@ -68,10 +69,8 @@ public final class LiveGraphQLClient: GraphQLClient {
                 }
                 response = cached
             }
-        } catch let error as GraphQLClientError {
-            throw error
         } catch {
-            throw GraphQLClientError.transport(error.localizedDescription)
+            throw mapError(error)
         }
 
         return try unwrap(response)
@@ -85,7 +84,7 @@ public final class LiveGraphQLClient: GraphQLClient {
         do {
             response = try await apolloClient.perform(mutation: mutation)
         } catch {
-            throw GraphQLClientError.transport(error.localizedDescription)
+            throw mapError(error)
         }
 
         return try unwrap(response)
@@ -96,6 +95,33 @@ public final class LiveGraphQLClient: GraphQLClient {
     }
 
     // MARK: - Helpers
+
+    private func mapError(_ error: any Error) -> any Error {
+        if error is CancellationError || error is GraphQLClientError || error is HTTPClientError {
+            return error
+        }
+
+        if let urlError = error as? URLError {
+            switch urlError.code {
+            case .cancelled:
+                return CancellationError()
+            case .notConnectedToInternet, .networkConnectionLost:
+                return HTTPClientError.noInternet
+            case .timedOut:
+                return HTTPClientError.timeout
+            case .badURL, .unsupportedURL:
+                return HTTPClientError.invalidURL
+            case .badServerResponse, .cannotParseResponse:
+                return HTTPClientError.invalidResponse
+            case .userAuthenticationRequired:
+                return HTTPClientError.authenticationRequired
+            default:
+                return HTTPClientError.network(urlError.localizedDescription)
+            }
+        }
+
+        return GraphQLClientError.transport(error.localizedDescription)
+    }
 
     private func unwrap<Operation: GraphQLOperation>(
         _ response: GraphQLResponse<Operation>

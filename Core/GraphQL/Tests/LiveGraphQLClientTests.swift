@@ -10,6 +10,7 @@ import Apollo
 import GraphQL
 import GraphQLAPI
 import GraphQLInterface
+import NetworkingInterface
 
 @Suite
 struct LiveGraphQLClientTests {
@@ -127,6 +128,85 @@ struct LiveGraphQLClientTests {
         #expect(try await store.load(query) != nil)
         try await client.clearCache()
         #expect(try await store.load(query) == nil)
+    }
+
+    @Test("Rethrows CancellationError on fetch without wrapping")
+    func fetchRethrowsCancellationError() async {
+        let store = ApolloStore(cache: InMemoryNormalizedCache())
+        let transport = StubNetworkTransport { _ in
+            throw CancellationError()
+        }
+        let client = LiveGraphQLClient(
+            apolloClient: ApolloClient(networkTransport: transport, store: store)
+        )
+
+        await #expect(throws: CancellationError.self) {
+            _ = try await client.fetch(ProfileQuery(id: "user-1"))
+        }
+    }
+
+    @Test("Maps URLError.cancelled to CancellationError on fetch")
+    func fetchMapsURLErrorCancelledToCancellationError() async {
+        let store = ApolloStore(cache: InMemoryNormalizedCache())
+        let transport = StubNetworkTransport { _ in
+            throw URLError(.cancelled)
+        }
+        let client = LiveGraphQLClient(
+            apolloClient: ApolloClient(networkTransport: transport, store: store)
+        )
+
+        await #expect(throws: CancellationError.self) {
+            _ = try await client.fetch(ProfileQuery(id: "user-1"))
+        }
+    }
+
+    @Test("Maps URLError to HTTPClientError on fetch")
+    func fetchMapsURLErrorToHTTPClientError() async {
+        let store = ApolloStore(cache: InMemoryNormalizedCache())
+        let transport = StubNetworkTransport { _ in
+            throw URLError(.notConnectedToInternet)
+        }
+        let client = LiveGraphQLClient(
+            apolloClient: ApolloClient(networkTransport: transport, store: store)
+        )
+
+        await #expect(throws: HTTPClientError.noInternet) {
+            _ = try await client.fetch(ProfileQuery(id: "user-1"))
+        }
+    }
+
+    @Test("Rethrows CancellationError on perform without wrapping")
+    func performRethrowsCancellationError() async {
+        let store = ApolloStore(cache: InMemoryNormalizedCache())
+        let transport = StubNetworkTransport { _ in
+            throw CancellationError()
+        }
+        let client = LiveGraphQLClient(
+            apolloClient: ApolloClient(networkTransport: transport, store: store)
+        )
+
+        await #expect(throws: CancellationError.self) {
+            _ = try await client.perform(
+                SaveProgressMutation(lessonId: "lesson-1", positionSec: 10, completed: .none)
+            )
+        }
+    }
+
+    @Test("Maps URLError.timedOut to HTTPClientError.timeout on perform")
+    func performMapsURLErrorToHTTPClientError() async {
+        let store = ApolloStore(cache: InMemoryNormalizedCache())
+        let transport = StubNetworkTransport { _ in
+            throw URLError(.timedOut)
+        }
+        let client = LiveGraphQLClient(
+            apolloClient: ApolloClient(networkTransport: transport, store: store)
+        )
+
+        await #expect(throws: HTTPClientError.timeout) {
+            _ = try await client.perform(
+                SaveProgressMutation(lessonId: "lesson-1", positionSec: 10, completed: .none)
+            )
+        }
     }
 }
 
