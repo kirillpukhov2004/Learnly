@@ -1,0 +1,7 @@
+---
+description: Learnly module boundaries and review workflow
+alwaysApply: true
+---
+
+Follow the repository conventions in [AGENTS.md](../../AGENTS.md).
+For example, build course details inside Catalog and route repository calls through CourseInteractor.

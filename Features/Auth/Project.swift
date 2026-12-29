@@ -12,18 +12,22 @@ let project = Project.feature(
     name: "Auth",
     hasTesting: false,
     interfaceDependencies: [
+        .core("Navigation"),
         .coreInterface("Authentication")
     ],
     dependencies: [
+        .core("Navigation"),
         .coreInterface("Authentication"),
         .coreInterface("Networking")
     ],
     testsDependencies: [
+        .core("Navigation"),
         .coreInterface("Authentication"),
         .coreTesting("Authentication"),
         .coreInterface("Networking")
     ],
     exampleDependencies: [
+        .core("Navigation"),
         .coreInterface("Authentication"),
         .coreTesting("Authentication")
     ]

@@ -6,6 +6,7 @@
 //
 
 import Foundation
+import CoreModels
 import CatalogInterface
 
 // MARK: - CatalogInteractor
@@ -19,6 +20,7 @@ final actor CatalogInteractor {
     // MARK: Dependencies
 
     private let repository: any CourseRepository
+    private let continueWatching: @Sendable () async throws -> [ContinueWatching]
 
     // MARK: Private Properties
 
@@ -29,8 +31,21 @@ final actor CatalogInteractor {
 
     // MARK: - Lifecycle
 
-    init(repository: any CourseRepository) {
+    init(
+        repository: any CourseRepository,
+        continueWatching: @escaping @Sendable () async throws -> [ContinueWatching] = { [] }
+    ) {
         self.repository = repository
+        self.continueWatching = continueWatching
+    }
+
+    func activeCourse() async throws -> CourseDetails? {
+        let items = try await continueWatching()
+        let latest = items.filter { !$0.isCompleted }.max {
+            ($0.updatedAt ?? .distantPast) < ($1.updatedAt ?? .distantPast)
+        }
+        guard let latest else { return nil }
+        return try await repository.fetchCourseDetails(with: latest.courseID)
     }
 
     // MARK: - Methods

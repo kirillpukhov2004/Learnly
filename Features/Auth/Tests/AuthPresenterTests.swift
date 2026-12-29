@@ -12,6 +12,7 @@ import AuthInterface
 import AuthenticationInterface
 import AuthenticationTesting
 import NetworkingInterface
+import Navigation
 
 @Suite
 @MainActor
@@ -48,7 +49,7 @@ struct AuthPresenterTests {
 
     @Test("submit on invalid login returns first invalid field and skips service call")
     func submitInvalidLoginReturnsInvalidField() async {
-        let service = MockAuthSessionService()
+        let service = SpyAuthSessionService()
         let sut = makeSUT(service: service)
 
         #expect(sut.submit() == .email)
@@ -89,7 +90,7 @@ struct AuthPresenterTests {
 
     @Test("Switching auth mode resets touched errors and transient feedback")
     func switchingAuthModeResetsFeedback() async {
-        let service = MockAuthSessionService(
+        let service = SpyAuthSessionService(
             pendingNotice: .accountDeleted,
             logInHandler: { _, _ in throw APIClientError.server(statusCode: 401, reason: "Unauthorized") }
         )
@@ -112,7 +113,7 @@ struct AuthPresenterTests {
 
     @Test("Successful login trims email and calls AuthSessionServicing")
     func successfulLogin() async {
-        let service = MockAuthSessionService()
+        let service = SpyAuthSessionService()
         let sut = makeSUT(service: service)
         sut.email = "  alice@learnly.test  "
         sut.password = "password123"
@@ -127,7 +128,7 @@ struct AuthPresenterTests {
 
     @Test("Successful signup passes nil for whitespace name and trimmed value otherwise")
     func successfulSignupPassesOptionalName() async {
-        let service = MockAuthSessionService()
+        let service = SpyAuthSessionService()
         let sut = makeSUT(service: service)
         sut.selectedAuthMode = .signup
         sut.email = "alice@learnly.test"
@@ -149,7 +150,7 @@ struct AuthPresenterTests {
 
     @Test("Signup 409 offers switch to login preserving email and clearing password")
     func signupConflictOffersSwitchToLogin() async {
-        let service = MockAuthSessionService(
+        let service = SpyAuthSessionService(
             signUpHandler: { _, _, _ in throw APIClientError.server(statusCode: 409, reason: "Conflict") }
         )
         let sut = makeSUT(service: service)
@@ -173,7 +174,7 @@ struct AuthPresenterTests {
 
     @Test("400, decoding, and network errors map properly and clear on field edit")
     func serverAndNetworkErrorMapping() async {
-        let service = MockAuthSessionService(
+        let service = SpyAuthSessionService(
             logInHandler: { _, _ in throw APIClientError.server(statusCode: 400, reason: "  Invalid format  ") }
         )
         let sut = makeSUT(service: service)
@@ -205,7 +206,7 @@ struct AuthPresenterTests {
 
     @Test("loadNotice consumes accountDeleted notice once and dismissNotice clears it")
     func accountDeletedNoticeLifecycle() async {
-        let service = MockAuthSessionService(pendingNotice: .accountDeleted)
+        let service = SpyAuthSessionService(pendingNotice: .accountDeleted)
         let sut = makeSUT(service: service)
 
         await sut.loadNotice()
@@ -221,7 +222,7 @@ struct AuthPresenterTests {
     @Test("In-flight submit blocks duplicate submits and cancelSubmission stops cleanly")
     func inFlightSubmitAndCancellation() async {
         let gate = LoginSuspensionGate()
-        let service = MockAuthSessionService(logInHandler: { _, _ in
+        let service = SpyAuthSessionService(logInHandler: { _, _ in
             await gate.signalStarted()
             try await Task.sleep(for: .seconds(10))
         })
@@ -246,10 +247,10 @@ struct AuthPresenterTests {
 
 private extension AuthPresenterTests {
     func makeSUT(
-        service: MockAuthSessionService = MockAuthSessionService()
+        service: SpyAuthSessionService = SpyAuthSessionService()
     ) -> AuthPresenter {
         let interactor = AuthInteractor(authSessionService: service)
-        return AuthPresenter(interactor: interactor, router: AuthRouter())
+        return AuthPresenter(interactor: interactor, router: AuthRouter(stackNavigator: StubStackNavigator()))
     }
 
     func waitUntilIdle(_ presenter: AuthPresenter) async {
@@ -280,4 +281,11 @@ private actor LoginSuspensionGate {
             waiter = continuation
         }
     }
+}
+
+@MainActor
+private final class StubStackNavigator: StackNavigator {
+    func push(_ item: any Hashable) {}
+    func pop() {}
+    func popToRoot() {}
 }

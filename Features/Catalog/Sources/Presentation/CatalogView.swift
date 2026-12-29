@@ -9,10 +9,11 @@ import SwiftUI
 import CatalogInterface
 
 struct CatalogView: View {
-    @Environment(CatalogProgress.self) private var progress: CatalogProgress?
+    private let courseAssembly: CourseAssembly
     @State private var presenter: CatalogPresenter
 
-    init(presenter: CatalogPresenter) {
+    init(presenter: CatalogPresenter, courseAssembly: CourseAssembly) {
+        self.courseAssembly = courseAssembly
         self._presenter = State(initialValue: presenter)
     }
 
@@ -46,11 +47,17 @@ struct CatalogView: View {
                     .buttonStyle(.borderedProminent)
                 }
 
-            case .loaded(let courses):
-                library(courses)
+            case .loaded:
+                library
             }
         }
         .background(Color(.systemGroupedBackground))
+        .navigationDestination(for: CatalogRoute.self) { route in
+            switch route {
+            case .courseDetails(let id):
+                courseAssembly.build(courseID: id, catalog: presenter)
+            }
+        }
         .navigationTitle("Catalog")
         .toolbar(.hidden, for: .navigationBar)
         .task { await presenter.loadIfNeeded() }
@@ -63,9 +70,9 @@ struct CatalogView: View {
         }
     }
 
-    private func library(_ courses: [CourseSummary]) -> some View {
-        let featured = courses.first { $0.id == progress?.activeID } ?? courses.first
-        return ScrollView {
+    @ViewBuilder
+    private var library: some View {
+        ScrollView {
             LazyVStack(alignment: .leading, spacing: 16) {
                 HStack(spacing: 10) {
                     Image(systemName: "book").font(.headline).foregroundStyle(.white)
@@ -76,13 +83,14 @@ struct CatalogView: View {
                     Text("Catalog").font(.largeTitle.bold())
                     Text("Explore the learning library.").foregroundStyle(.secondary)
                 }
-                if let featured {
+                if let featured = presenter.featured {
                     courseButton(featured, featured: true)
                 }
-                if courses.count > 1 {
+                let moreCourses = presenter.moreCourses
+                if !moreCourses.isEmpty {
                     Text("More courses").font(.title2.bold())
                 }
-                ForEach(courses.filter { $0.id != featured?.id }) { course in
+                ForEach(moreCourses) { course in
                     courseButton(course, featured: false)
                 }
                 if presenter.isLoadingMore {
@@ -94,27 +102,27 @@ struct CatalogView: View {
         .refreshable { await presenter.refresh() }
     }
 
-    private func courseButton(_ course: CourseSummary, featured: Bool) -> some View {
-        let completed = progress?.counts[course.id]
-        return Button {
-            presenter.didSelectCourse(with: course.id)
+    @ViewBuilder
+    private func courseButton(_ card: CatalogPresenter.Card, featured: Bool) -> some View {
+        Button {
+            presenter.didSelectCourse(with: card.id)
         } label: {
             if featured {
                 CourseBanner(
-                    eyebrow: progress?.activeID == course.id ? String(localized: "Continue learning")
+                    eyebrow: card.isActive ? String(localized: "Continue learning")
                         : String(localized: "Featured course"),
-                    title: course.title,
-                    subtitle: course.category.rawValue,
-                    count: course.lessonsCount,
-                    completed: completed,
+                    title: card.course.title,
+                    subtitle: card.course.category.rawValue,
+                    count: card.course.lessonsCount,
+                    completed: card.completed,
                     showArrow: true
                 )
             } else {
-                CatalogCard(course: course, completed: completed)
+                CatalogCard(course: card.course, fraction: card.fraction)
             }
         }
         .buttonStyle(.plain)
-        .onAppear { Task { await presenter.loadMoreIfNeeded(after: course) } }
+        .onAppear { Task { await presenter.loadMoreIfNeeded(after: card.course) } }
     }
 
     private var isErrorAlertPresented: Binding<Bool> {
@@ -124,40 +132,5 @@ struct CatalogView: View {
                 if !isPresented { presenter.dismissAlert() }
             }
         )
-    }
-}
-
-private struct CatalogCard: View {
-    let course: CourseSummary
-    let completed: Int?
-
-    private var fraction: Double? {
-        guard let completed, course.lessonsCount > 0 else { return nil }
-        return Double(completed) / Double(course.lessonsCount)
-    }
-
-    var body: some View {
-        VStack(spacing: 15) {
-            HStack(spacing: 12) {
-                Image(systemName: "book").font(.title3).foregroundStyle(.purple)
-                    .frame(width: 42, height: 42).background(.purple.opacity(0.1), in: .rect(cornerRadius: 12))
-                VStack(alignment: .leading, spacing: 4) {
-                    Text(course.title).font(.headline)
-                    Text("^[\(course.lessonsCount) lesson](inflect: true) · \(course.category.rawValue)")
-                        .font(.caption).foregroundStyle(.secondary)
-                }
-                Spacer(minLength: 0)
-                if let fraction {
-                    Text(fraction, format: .percent.precision(.fractionLength(0)))
-                        .font(.subheadline.bold()).foregroundStyle(.blue)
-                }
-            }
-            if let fraction {
-                ProgressView(value: fraction).tint(.blue)
-            }
-        }
-        .padding(16)
-        .background(Color(.secondarySystemGroupedBackground), in: .rect(cornerRadius: 18))
-        .overlay { RoundedRectangle(cornerRadius: 18).strokeBorder(Color(.separator).opacity(0.45)) }
     }
 }

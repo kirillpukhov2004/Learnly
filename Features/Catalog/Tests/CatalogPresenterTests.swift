@@ -7,6 +7,9 @@
 
 import Foundation
 import Testing
+import SwiftUI
+import Navigation
+import CoreModels
 @testable import Catalog
 import CatalogInterface
 import CatalogTesting
@@ -15,6 +18,79 @@ import NetworkingInterface
 @Suite
 @MainActor
 struct CatalogPresenterTests {
+    @Test
+    func restoresFeaturedCourseAndPaginatesFromLastVisibleCard() async {
+        let courses = CatalogFixtures.defaultCourseSummaries
+        let first = courses[0]
+        let active = courses[1]
+        let repository = MockCourseRepository { _, _, _ in
+            MockCourseSummariesPaginator(pages: [.success(([first, active], true)), .success(([courses[2]], false))])
+        }
+        var lesson = CatalogFixtures.lesson()
+        lesson.progress = .init(lessonID: lesson.id, position: lesson.duration, isCompleted: true)
+        let details = CatalogFixtures.courseDetails(
+            id: active.id,
+            lessons: [lesson, CatalogFixtures.lesson(id: UUID())]
+        )
+        await repository.setFetchCourseDetailsResult(.success(details))
+        let interactor = CatalogInteractor(repository: repository) {
+            [ContinueWatching(
+                lessonID: UUID(), lessonTitle: "Lesson", lessonPosition: 2, durationSeconds: 30,
+                hlsURL: nil, courseID: active.id, courseTitle: active.title, coverURL: nil,
+                positionSeconds: 10, isCompleted: false, updatedAt: nil
+            )]
+        }
+        let presenter = CatalogPresenter(interactor: interactor, router: CatalogRouter(navigator: Navigator()))
+        await presenter.loadIfNeeded()
+        #expect(presenter.featured?.id == active.id)
+        #expect(presenter.featured?.completed == 1)
+        await presenter.loadMoreIfNeeded(after: active)
+        #expect(presenter.moreCourses.count == 1)
+        await presenter.loadMoreIfNeeded(after: first)
+        #expect(presenter.moreCourses.map(\.id) == [first.id, courses[2].id])
+    }
+
+    @Test
+    func featuredCourseFollowsProgressWithoutDuplicatingCards() async {
+        let courses = CatalogFixtures.defaultCourseSummaries
+        let repository = MockCourseRepository { _, _, _ in
+            MockCourseSummariesPaginator(pages: [.success((courses, false))])
+        }
+        let presenter = makeSUT(repository: repository)
+        await presenter.loadIfNeeded()
+        #expect(presenter.featured?.id == courses[0].id)
+        #expect(presenter.featured?.completed == nil)
+
+        presenter.recordProgress(for: courses[1].id, completed: 2, inProgress: true)
+        #expect(presenter.featured?.id == courses[1].id)
+        #expect(presenter.featured?.isActive == true)
+        #expect(presenter.featured?.fraction == 0.25)
+        #expect(presenter.moreCourses.map(\.id) == [courses[0].id, courses[2].id])
+
+        presenter.recordProgress(for: courses[1].id, completed: courses[1].lessonsCount, inProgress: false)
+        #expect(presenter.featured?.id == courses[0].id)
+        #expect(presenter.moreCourses.first?.fraction == 1)
+    }
+
+    final class Navigator: StackNavigator {
+        var path = NavigationPath()
+        func push(_ item: any Hashable) { path.append(item) }
+        func pop() { path.removeLast() }
+        func popToRoot() { path = NavigationPath() }
+    }
+
+    @Test
+    func courseSelectionPushesInternalRoute() {
+        let navigation = Navigator()
+        let presenter = CatalogPresenter(
+            interactor: CatalogInteractor(repository: MockCourseRepository()),
+            router: CatalogRouter(navigator: navigation)
+        )
+        let id = UUID()
+        presenter.didSelectCourse(with: id)
+        #expect(navigation.path == NavigationPath([CatalogRoute.courseDetails(id)]))
+    }
+
     @Test("loadIfNeeded enters empty state on empty page and reload recovers")
     func emptyStateAndReloadRecovery() async {
         let course = CatalogFixtures.courseSummary(title: "SwiftUI")
@@ -217,11 +293,10 @@ struct CatalogPresenterTests {
 
 private extension CatalogPresenterTests {
     func makeSUT(
-        repository: MockCourseRepository,
-        externalRouter: MockCatalogExternalRouter = MockCatalogExternalRouter()
+        repository: MockCourseRepository
     ) -> CatalogPresenter {
         let interactor = CatalogInteractor(repository: repository)
-        let router = CatalogRouter(externalRouter: externalRouter)
+        let router = CatalogRouter(navigator: Navigator())
         return CatalogPresenter(interactor: interactor, router: router)
     }
 }

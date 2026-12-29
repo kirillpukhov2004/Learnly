@@ -6,6 +6,7 @@
 //
 
 import SwiftUI
+import Navigation
 import Observation
 import CoreModels
 import Catalog
@@ -14,15 +15,17 @@ import CatalogTesting
 
 @MainActor
 @Observable
-final class ExampleCatalogExternalRouter: CatalogExternalRouter {
+final class ExampleCatalogExternalRouter: CatalogExternalRouter, StackNavigator {
+    var path = NavigationPath()
+
+    func push(_ item: any Hashable) { path.append(item) }
+    func pop() { if !path.isEmpty { path.removeLast() } }
+    func popToRoot() { path = NavigationPath() }
+
     var lastEvent: String?
 
     func openLessonPlayer(for item: ContinueWatching) {
         lastEvent = "Opened Lesson: \(item.lessonTitle)"
-    }
-
-    func openCourseDetails(_ courseID: UUID) {
-        lastEvent = "Opened Course: \(courseID.uuidString)"
     }
 }
 
@@ -35,8 +38,10 @@ struct CatalogApp: App {
 
     var body: some Scene {
         WindowGroup {
-            NavigationStack {
+            NavigationStack(path: $externalRouter.path) {
                 assembly.build(
+                    stackNavigator: externalRouter,
+                    continueWatching: { [] },
                     externalRouter: externalRouter,
                     repository: courseRepository
                 )

@@ -6,24 +6,19 @@
 //
 
 import SwiftUI
-import Catalog
 
 struct LiveAppTabAssembly: AppTabAssembly {
     @MainActor
     func build(container: AppContainer) -> AnyView {
         let router = LiveAppTabRouter()
+        let profileRepository = container.profileRepository
         return AnyView(
             AppTabView(
                 router: router,
-                makeCourseView: { courseID in
-                    AnyView(CourseView(
-                        courseID: courseID,
-                        repository: container.courseRepository,
-                        router: router.catalogExternalRouter
-                    ))
-                },
                 makeCatalogView: {
                     container.catalogAssembly.build(
+                        stackNavigator: router.catalogNavigationRouter,
+                        continueWatching: { try await profileRepository.fetchContinueWatching() },
                         externalRouter: router.catalogExternalRouter,
                         repository: container.courseRepository
                     )

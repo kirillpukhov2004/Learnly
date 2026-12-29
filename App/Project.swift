@@ -34,12 +34,21 @@ let project = Project(
             product: .app,
             bundleId: "com.pukhau.learnly",
             deploymentTargets: .iOS("17.0"),
-            infoPlist: .extendingDefault(with: ["UILaunchScreen": [:]]),
+            infoPlist: .extendingDefault(with: [
+                "UILaunchScreen": [:],
+                "CFBundleURLTypes": [
+                    [
+                        "CFBundleURLName": "com.pukhau.learnly",
+                        "CFBundleURLSchemes": ["learnly"]
+                    ]
+                ]
+            ]),
             sources: ["Sources/**"],
             resources: ["Resources/Assets.xcassets"],
             scripts: [swiftLintScript],
             dependencies: [
                 .core("CoreModels"),
+                .core("Navigation"),
                 .core("Networking"),
                 .core("Authentication"),
                 .coreInterface("Authentication"),
@@ -49,6 +58,18 @@ let project = Project(
                 .featureInterface("Catalog"),
                 .feature("Profile"),
                 .featureInterface("Profile")
+            ],
+            settings: targetSettings
+        ),
+        .target(
+            name: "LearnlyTests",
+            destinations: .iOS,
+            product: .unitTests,
+            bundleId: "com.pukhau.learnly.tests",
+            deploymentTargets: .iOS("17.0"),
+            sources: ["Tests/**"],
+            dependencies: [
+                .target(name: "Learnly")
             ],
             settings: targetSettings
         )
