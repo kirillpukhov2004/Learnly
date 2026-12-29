@@ -27,11 +27,15 @@ public final class LiveAuthRepository: AuthRepository {
     // MARK: - Session
 
     public func restoreSession() async throws -> User? {
-        guard let tokens = try await tokenStorage.load() else { return nil }
-
         do {
+            guard let tokens = try await tokenStorage.load() else { return nil }
+
             let dto = RefreshTokenRequestDTO(refreshToken: tokens.refreshToken)
             return try await authenticate(endpoint: .refresh(dto))
+        } catch let error as DecodingError {
+            try? await clearSession()
+
+            throw error
         } catch {
             if case APIClientError.server(statusCode: let statusCode, _) = error,
                [400, 401, 403].contains(statusCode) {
