@@ -15,6 +15,8 @@ import NetworkingTesting
 
 @Suite
 struct AuthRepositoryTests {
+    private let baseDate = ISO8601DateFormatter().date(from: "2026-12-01T12:00:00Z")!
+
     @Test("Signup saves tokens and returns mapped User")
     func signupSavesTokensAndReturnsUser() async throws {
         let apiClient = MockAPIClient { endpoint in
@@ -41,6 +43,7 @@ struct AuthRepositoryTests {
         let savedTokens = try #require(await tokenStorage.tokens)
         #expect(savedTokens.accessToken == "access-123")
         #expect(savedTokens.refreshToken == "refresh-456")
+        #expect(savedTokens.expiresAt == baseDate.addingTimeInterval(3600))
 
         // 3. Verify endpoint metadata
         let endpoints = await apiClient.receivedEndpoints
@@ -67,7 +70,7 @@ struct AuthRepositoryTests {
 
     @Test("Logout still clears local tokens even if server request fails")
     func logoutClearsTokensWhenServerFails() async throws {
-        let tokenStorage = InMemoryAuthTokenStorage(initialTokens: AuthFixtures.defaultTokens)
+        let tokenStorage = InMemoryAuthTokenStorage(initialTokens: AuthFixtures.defaultAuthTokens)
         let apiClient = MockAPIClient { _ in
             throw HTTPClientError.noInternet
         }
@@ -92,7 +95,7 @@ struct AuthRepositoryTests {
             }
             throw APIClientError.server(statusCode: 401, reason: "Invalid email or password.")
         }
-        let tokenStorage = InMemoryAuthTokenStorage(initialTokens: AuthFixtures.defaultTokens)
+        let tokenStorage = InMemoryAuthTokenStorage(initialTokens: AuthFixtures.defaultAuthTokens)
         let sut = makeSUT(apiClient: apiClient, tokenStorage: tokenStorage)
 
         let user = try #require(await sut.restoreSession())
@@ -109,7 +112,7 @@ struct AuthRepositoryTests {
         #expect(endpoint.requiresAuth == false)
 
         let payload = try decodeJSONBody(from: endpoint)
-        #expect(payload == ["refreshToken": AuthFixtures.defaultTokens.refreshToken])
+        #expect(payload == ["refreshToken": AuthFixtures.defaultAuthTokens.refreshToken])
 
         let savedTokens = try #require(await tokenStorage.tokens)
         #expect(savedTokens == AuthFixtures.authenticatedTokens)
@@ -131,7 +134,7 @@ struct AuthRepositoryTests {
 
     @Test("Delete account sends authenticated DELETE and clears local tokens")
     func deleteAccountClearsLocalTokensOnSuccess() async throws {
-        let tokenStorage = InMemoryAuthTokenStorage(initialTokens: AuthFixtures.defaultTokens)
+        let tokenStorage = InMemoryAuthTokenStorage(initialTokens: AuthFixtures.defaultAuthTokens)
         let apiClient = MockAPIClient { _ in Data() }
         let sut = makeSUT(apiClient: apiClient, tokenStorage: tokenStorage)
 
@@ -147,7 +150,7 @@ struct AuthRepositoryTests {
 
     @Test("Delete account failure preserves local tokens and throws")
     func deleteAccountFailurePreservesLocalTokens() async throws {
-        let tokenStorage = InMemoryAuthTokenStorage(initialTokens: AuthFixtures.defaultTokens)
+        let tokenStorage = InMemoryAuthTokenStorage(initialTokens: AuthFixtures.defaultAuthTokens)
         let apiClient = MockAPIClient { _ in
             throw HTTPClientError.noInternet
         }
@@ -156,7 +159,7 @@ struct AuthRepositoryTests {
         await #expect(throws: HTTPClientError.noInternet) {
             try await sut.deleteAccount()
         }
-        #expect(await tokenStorage.tokens == AuthFixtures.defaultTokens)
+        #expect(await tokenStorage.tokens == AuthFixtures.defaultAuthTokens)
         #expect(await tokenStorage.clearCallCount == 0)
     }
 
@@ -189,14 +192,33 @@ struct AuthRepositoryTests {
         }
         #expect(await tokenStorage.tokens == nil)
     }
+
+    @Test("Token expiration is computed from local now plus expiresIn rather than server expiresAt")
+    func tokenExpirationUsesLocalNowPlusExpiresIn() async throws {
+        let localNow = Date(timeIntervalSince1970: 1_700_000_000)
+        let apiClient = MockAPIClient { _ in AuthFixtures.authResponseData }
+        let tokenStorage = InMemoryAuthTokenStorage()
+        let sut = makeSUT(apiClient: apiClient, tokenStorage: tokenStorage, now: { localNow })
+
+        _ = try await sut.logIn(email: "alice@learnly.test", password: "password123")
+
+        let savedTokens = try #require(await tokenStorage.tokens)
+        #expect(savedTokens.expiresAt == localNow.addingTimeInterval(3600))
+    }
 }
 
 private extension AuthRepositoryTests {
     func makeSUT(
         apiClient: any APIClient = MockAPIClient { _ in throw HTTPClientError.invalidURL },
-        tokenStorage: any AuthTokenStorage = InMemoryAuthTokenStorage()
+        tokenStorage: any AuthTokenStorage = InMemoryAuthTokenStorage(),
+        now: (@Sendable () -> Date)? = nil
     ) -> LiveAuthRepository {
-        LiveAuthRepository(apiClient: apiClient, tokenStorage: tokenStorage)
+        let defaultNow = baseDate
+        return LiveAuthRepository(
+            apiClient: apiClient,
+            tokenStorage: tokenStorage,
+            now: now ?? { defaultNow }
+        )
     }
 
     func decodeJSONBody(from endpoint: any Endpoint) throws -> [String: String] {

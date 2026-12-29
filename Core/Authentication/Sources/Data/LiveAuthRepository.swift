@@ -5,6 +5,7 @@
 //  Created by Kirill Pukhov on 11.12.2026.
 //
 
+import Foundation
 import CoreModels
 import NetworkingInterface
 import AuthenticationInterface
@@ -12,6 +13,7 @@ import AuthenticationInterface
 public final class LiveAuthRepository: AuthRepository {
     private let apiClient: any APIClient
     private let tokenStorage: any AuthTokenStorage
+    private let now: @Sendable () -> Date
 
     // MARK: - Lifecycle
 
@@ -19,19 +21,28 @@ public final class LiveAuthRepository: AuthRepository {
         self.init(apiClient: apiClient, tokenStorage: tokenStorage as any AuthTokenStorage)
     }
 
-    init(apiClient: any APIClient, tokenStorage: any AuthTokenStorage) {
+    init(
+        apiClient: any APIClient,
+        tokenStorage: any AuthTokenStorage,
+        now: @Sendable @escaping () -> Date = Date.init
+    ) {
         self.apiClient = apiClient
         self.tokenStorage = tokenStorage
+        self.now = now
     }
 
     // MARK: - Session
 
     public func restoreSession() async throws -> User? {
-        guard let tokens = try await tokenStorage.load() else { return nil }
-
         do {
+            guard let tokens = try await tokenStorage.load() else { return nil }
+
             let dto = RefreshTokenRequestDTO(refreshToken: tokens.refreshToken)
             return try await authenticate(endpoint: .refresh(dto))
+        } catch let error as DecodingError {
+            try? await clearSession()
+
+            throw error
         } catch {
             if case APIClientError.server(statusCode: let statusCode, _) = error,
                [400, 401, 403].contains(statusCode) {
@@ -85,12 +96,8 @@ public final class LiveAuthRepository: AuthRepository {
     private func authenticate(endpoint: AuthEndpoint) async throws -> User {
         let response: AuthResponseDTO = try await apiClient.data(endpoint)
         let user = try response.user.toDomain(baseURL: apiClient.baseURL)
-        let tokens = AuthTokens(
-            accessToken: response.accessToken,
-            refreshToken: response.refreshToken,
-            expiresAt: response.expiresAt
-        )
-        try await tokenStorage.save(tokens)
+        let authTokens = response.toAuthTokens(now: now())
+        try await tokenStorage.save(authTokens)
         return user
     }
 }

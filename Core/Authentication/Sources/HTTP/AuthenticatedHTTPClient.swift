@@ -17,6 +17,9 @@ public actor AuthenticatedHTTPClient: HTTPClient {
     private let refreshTokens: @Sendable (String) async throws -> AuthTokens
     private let onSessionExpired: (@Sendable () -> Void)?
 
+    private let now: @Sendable () -> Date
+    private let refreshLeeway: TimeInterval
+
     private var refreshTask: Task<AuthTokens, any Error>?
 
     // MARK: - Lifecycle
@@ -39,16 +42,21 @@ public actor AuthenticatedHTTPClient: HTTPClient {
         decoratee: any HTTPClient,
         tokenStorage: any AuthTokenStorage,
         refreshClient: any APIClient,
+        refreshLeeway: TimeInterval = 60,
+        now: @Sendable @escaping () -> Date = Date.init,
         onSessionExpired: @escaping @Sendable () -> Void
     ) {
         self.init(
             decoratee: decoratee,
             tokenStorage: tokenStorage,
-            onSessionExpired: onSessionExpired
+            onSessionExpired: onSessionExpired,
+            refreshLeeway: refreshLeeway,
+            now: now
         ) { refreshToken in
             try await Self.refreshTokens(
                 refreshToken: refreshToken,
-                apiClient: refreshClient
+                apiClient: refreshClient,
+                now: now
             )
         }
     }
@@ -57,12 +65,16 @@ public actor AuthenticatedHTTPClient: HTTPClient {
         decoratee: any HTTPClient,
         tokenStorage: any AuthTokenStorage,
         onSessionExpired: (@Sendable () -> Void)? = nil,
+        refreshLeeway: TimeInterval = 60,
+        now: @Sendable @escaping () -> Date = Date.init,
         refreshTokens: @Sendable @escaping (String) async throws -> AuthTokens
     ) {
         self.decoratee = decoratee
         self.tokenStorage = tokenStorage
         self.onSessionExpired = onSessionExpired
         self.refreshTokens = refreshTokens
+        self.refreshLeeway = refreshLeeway
+        self.now = now
     }
 
     // MARK: - HTTPClient
@@ -96,15 +108,28 @@ public actor AuthenticatedHTTPClient: HTTPClient {
         onRetry: (() -> Void)? = nil,
         handler: (URLRequest) async throws -> (Data, HTTPURLResponse)
     ) async throws -> (Data, HTTPURLResponse) {
-        guard let tokens = try await tokenStorage.load() else { throw HTTPClientError.authenticationRequired }
+        guard let storedTokens = try await tokenStorage.load() else {
+            throw HTTPClientError.authenticationRequired
+        }
+
+        let activeTokens: AuthTokens
+        if shouldRefresh(storedTokens) {
+            do {
+                activeTokens = try await refreshIfNeeded(staleTokens: storedTokens)
+            } catch HTTPClientError.noInternet {
+                activeTokens = storedTokens
+            }
+        } else {
+            activeTokens = storedTokens
+        }
 
         var authenticatedRequest = request
-        authenticateRequest(&authenticatedRequest, accessToken: tokens.accessToken)
+        authenticateRequest(&authenticatedRequest, accessToken: activeTokens.accessToken)
 
         let (data, response) = try await handler(authenticatedRequest)
 
         if response.statusCode == 401 {
-            let newTokens = try await refreshIfNeeded(failedTokens: tokens)
+            let newTokens = try await refreshIfNeeded(staleTokens: activeTokens)
             authenticateRequest(&authenticatedRequest, accessToken: newTokens.accessToken)
             onRetry?()
             return try await handler(authenticatedRequest)
@@ -117,7 +142,11 @@ public actor AuthenticatedHTTPClient: HTTPClient {
         request.setValue("Bearer \(accessToken)", forHTTPHeaderField: "Authorization")
     }
 
-    private func refreshIfNeeded(failedTokens: AuthTokens) async throws -> AuthTokens {
+    private func shouldRefresh(_ tokens: AuthTokens) -> Bool {
+        tokens.expiresAt.timeIntervalSince(now()) < refreshLeeway
+    }
+
+    private func refreshIfNeeded(staleTokens: AuthTokens) async throws -> AuthTokens {
         if let refreshTask {
             return try await refreshTask.value
         }
@@ -126,7 +155,7 @@ public actor AuthenticatedHTTPClient: HTTPClient {
             guard let currentTokens = try await tokenStorage.load() else {
                 throw HTTPClientError.authenticationRequired
             }
-            guard currentTokens.accessToken == failedTokens.accessToken else {
+            guard currentTokens.accessToken == staleTokens.accessToken else {
                 return currentTokens
             }
 
@@ -152,16 +181,13 @@ public actor AuthenticatedHTTPClient: HTTPClient {
 
     private static func refreshTokens(
         refreshToken: String,
-        apiClient: any APIClient
+        apiClient: any APIClient,
+        now: @Sendable () -> Date
     ) async throws -> AuthTokens {
         let endpoint = AuthEndpoint.refresh(RefreshTokenRequestDTO(refreshToken: refreshToken))
         do {
             let dto: AuthResponseDTO = try await apiClient.data(endpoint)
-            return AuthTokens(
-                accessToken: dto.accessToken,
-                refreshToken: dto.refreshToken,
-                expiresAt: dto.expiresAt
-            )
+            return dto.toAuthTokens(now: now())
         } catch APIClientError.server(statusCode: let statusCode, reason: _)
             where Self.unrecoverableRefreshStatusCodes.contains(statusCode) {
             throw HTTPClientError.authenticationRequired
