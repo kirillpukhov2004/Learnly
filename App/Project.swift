@@ -58,6 +58,18 @@ let project = Project(
                 .featureInterface("Profile")
             ],
             settings: targetSettings
+        ),
+        .target(
+            name: "LearnlyTests",
+            destinations: .iOS,
+            product: .unitTests,
+            bundleId: "com.pukhau.learnly.tests",
+            deploymentTargets: .iOS("17.0"),
+            sources: ["Tests/**"],
+            dependencies: [
+                .target(name: "Learnly")
+            ],
+            settings: targetSettings
         )
     ]
 )
