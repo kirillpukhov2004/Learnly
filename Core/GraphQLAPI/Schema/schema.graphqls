@@ -1,0 +1,185 @@
+"""Дата в ISO 8601: 2026-12-22T10:15:00Z"""
+scalar DateTime
+
+enum CourseCategory {
+  ios
+  design
+  backend
+}
+
+type PageInfo {
+  hasNextPage: Boolean!
+
+  """Передай в after, чтобы получить следующую страницу"""
+  endCursor: String
+}
+
+type LessonProgress {
+  positionSec: Int!
+  completed: Boolean!
+  updatedAt: DateTime
+}
+
+type Lesson {
+  id: ID!
+  courseId: ID!
+  title: String!
+  position: Int!
+  durationSec: Int!
+  hlsUrl: String!
+
+  """Мой прогресс, null — урок ещё не открывали"""
+  progress: LessonProgress
+}
+
+type Course {
+  id: ID!
+  title: String!
+  description: String!
+  category: CourseCategory!
+  coverUrl: String
+  createdAt: DateTime
+  lessonsCount: Int!
+  totalDurationSec: Int!
+
+  """Уроки по порядку"""
+  lessons: [Lesson!]!
+}
+
+type CourseEdge {
+  cursor: String!
+  node: Course!
+}
+
+type CourseConnection {
+  edges: [CourseEdge!]!
+  pageInfo: PageInfo!
+}
+
+type ContinueWatching {
+  course: Course!
+  lesson: Lesson!
+}
+
+type Profile {
+  id: ID!
+  displayName: String!
+  avatarUrl: String
+}
+
+type Me {
+  id: ID!
+  email: String!
+  displayName: String!
+  avatarUrl: String
+  hasPassword: Boolean!
+  githubLinked: Boolean!
+  createdAt: DateTime
+}
+
+type ChatMessage {
+  id: ID!
+  lessonId: ID!
+  text: String!
+  createdAt: DateTime
+  author: Profile!
+}
+
+type ChatMessageEdge {
+  cursor: String!
+  node: ChatMessage!
+}
+
+type ChatMessageConnection {
+  edges: [ChatMessageEdge!]!
+  pageInfo: PageInfo!
+}
+
+type Short {
+  id: ID!
+  videoUrl: String!
+  caption: String
+  likesCount: Int!
+  likedByMe: Boolean!
+  createdAt: DateTime
+  author: Profile!
+}
+
+type ShortEdge {
+  cursor: String!
+  node: Short!
+}
+
+type ShortConnection {
+  edges: [ShortEdge!]!
+  pageInfo: PageInfo!
+}
+
+type Query {
+  """Каталог курсов"""
+  courses(
+    """От 1 до 30"""
+    first: Int = 20
+    after: String
+    category: CourseCategory
+
+    """Часть названия, регистр не важен"""
+    search: String
+  ): CourseConnection!
+
+  """Курс с уроками и моим прогрессом, null — такого курса нет"""
+  course(id: ID!): Course
+
+  """Начатые уроки, свежие сверху"""
+  continueWatching: [ContinueWatching!]!
+
+  """История чата урока, новые сверху"""
+  messages(
+    lessonId: ID!
+
+    """От 1 до 30"""
+    first: Int = 30
+    after: String
+  ): ChatMessageConnection!
+
+  """Лента шортсов, новые сверху"""
+  shorts(
+    """От 1 до 30"""
+    first: Int = 10
+    after: String
+  ): ShortConnection!
+
+  """Мой профиль"""
+  me: Me!
+
+  """Публичный профиль, null — такого пользователя нет"""
+  profile(id: ID!): Profile
+}
+
+type Mutation {
+  """Сохранить прогресс, возвращает обновлённый урок"""
+  saveProgress(lessonId: ID!, positionSec: Int!, completed: Boolean = false): Lesson!
+
+  """Отправить сообщение в чат, подписчики WebSocket получат его сразу"""
+  sendMessage(
+    lessonId: ID!
+
+    """От 1 до 1000 символов"""
+    text: String!
+  ): ChatMessage!
+
+  """Поставить или снять лайк, возвращает обновлённый шортс"""
+  toggleLike(shortId: ID!): Short!
+
+  """Удалить свой шортс, возвращает его id"""
+  deleteShort(id: ID!): ID!
+
+  """Изменить имя"""
+  updateProfile(
+    """От 1 до 50 символов"""
+    displayName: String!
+  ): Me!
+
+  """Удалить свой аккаунт со всеми данными, необратимо"""
+  deleteAccount: Boolean!
+}

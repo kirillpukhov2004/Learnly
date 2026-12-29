@@ -7,3 +7,4 @@ excluded:
     - DerivedData
     - Tuist/.build
     - "**/.build"
+    - Core/GraphQLAPI/Sources/Generated

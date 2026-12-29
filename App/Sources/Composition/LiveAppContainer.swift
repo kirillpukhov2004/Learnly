@@ -8,6 +8,8 @@
 import Foundation
 import CoreModels
 import Networking
+import GraphQL
+import GraphQLInterface
 import Authentication
 import AuthenticationInterface
 import Auth
@@ -26,6 +28,7 @@ final class LiveAppContainer: AppContainer {
     let profileAssembly: any ProfileAssembly
 
     let authSessionService: any AuthSessionService
+    let graphQLClient: any GraphQLClient
     let courseRepository: any CourseRepository
     let profileRepository: any ProfileRepository
 
@@ -53,6 +56,9 @@ final class LiveAppContainer: AppContainer {
         )
         let authRepository = LiveAuthRepository(apiClient: apiClient, tokenStorage: tokenStorage)
         self.authSessionService = LiveAuthSessionService(repository: authRepository)
+        self.graphQLClient = LiveGraphQLClient(
+            endpointURL: LiveAppContainer.baseURL.appendingPathComponent("graphql")
+        )
         self.courseRepository = LiveCourseRepository(apiClient: apiClient)
         self.profileRepository = LiveProfileRepository(apiClient: apiClient)
         self.sessionExpiredStream = sessionExpiredStream

@@ -1,0 +1,36 @@
+query Shorts($first: Int = 10, $after: String) {
+  shorts(first: $first, after: $after) {
+    edges {
+      cursor
+      node {
+        id
+        videoUrl
+        caption
+        likesCount
+        likedByMe
+        createdAt
+        author {
+          id
+          displayName
+          avatarUrl
+        }
+      }
+    }
+    pageInfo {
+      hasNextPage
+      endCursor
+    }
+  }
+}
+
+mutation ToggleLike($shortId: ID!) {
+  toggleLike(shortId: $shortId) {
+    id
+    likesCount
+    likedByMe
+  }
+}
+
+mutation DeleteShort($id: ID!) {
+  deleteShort(id: $id)
+}
