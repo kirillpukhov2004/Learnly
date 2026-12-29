@@ -9,7 +9,7 @@ import Foundation
 
 struct EmailValidator: Sendable {
     func isValid(_ value: String) -> Bool {
-        let emailRegexPattern = /[A-Z0-9a-z._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}/
+        let emailRegexPattern = /[A-Z0-9a-z._%+-]+@([A-Za-z0-9-]+\.)+[A-Za-z]{2,64}/
         guard value.wholeMatch(of: emailRegexPattern) != nil,
               let localPart = value.split(separator: "@").first else {
             return false
