@@ -110,7 +110,7 @@ private extension AuthView {
                             presenter.forgotPassword()
                         } label: {
                             Text("Forgot password?")
-                                .dynamicTypeSize(.small)
+                                .font(.footnote)
                         }
                         .buttonStyle(.borderless)
                     }
