@@ -81,6 +81,7 @@ public final actor LiveAuthSessionService: AuthSessionService {
     public func resetPassword(token: String, newPassword: String) async throws {
         let user = try await repository.resetPassword(token: token, newPassword: newPassword)
         updateState(.authenticated(user))
+        pendingNotice = nil
     }
 
     public func deleteAccount() async throws {
