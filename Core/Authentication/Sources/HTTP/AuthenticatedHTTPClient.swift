@@ -113,7 +113,11 @@ public actor AuthenticatedHTTPClient: HTTPClient {
 
         let activeTokens: AuthTokens
         if shouldRefresh(storedTokens) {
-            activeTokens = try await refreshIfNeeded(staleTokens: storedTokens)
+            do {
+                activeTokens = try await refreshIfNeeded(staleTokens: storedTokens)
+            } catch HTTPClientError.noInternet {
+                activeTokens = storedTokens
+            }
         } else {
             activeTokens = storedTokens
         }
