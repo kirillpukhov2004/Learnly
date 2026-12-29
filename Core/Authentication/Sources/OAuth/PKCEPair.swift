@@ -8,5 +8,4 @@
 struct PKCEPair: Equatable, Sendable {
     let codeVerifier: String
     let codeChallenge: String
-    let method: String = "S256"
 }
