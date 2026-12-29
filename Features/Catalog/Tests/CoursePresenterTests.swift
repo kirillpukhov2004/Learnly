@@ -31,6 +31,18 @@ struct CoursePresenterTests {
     }
 
     @Test
+    func refreshFailureKeepsLoadedCourse() async {
+        let presenter = makePresenter()
+        await repository.setFetchCourseDetailsResult(.success(CatalogFixtures.defaultCourseDetails))
+        await presenter.load()
+        let content = presenter.state
+        await repository.setFetchCourseDetailsResult(.failure(URLError(.notConnectedToInternet)))
+        await presenter.load()
+        #expect(presenter.state == content)
+        #expect(presenter.nextLesson != nil)
+    }
+
+    @Test
     func retryAfterFailure() async {
         let presenter = makePresenter()
         await repository.setFetchCourseDetailsResult(.failure(URLError(.timedOut)))

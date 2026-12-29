@@ -11,9 +11,11 @@ import ProjectDescriptionHelpers
 let project = Project.feature(
     name: "Catalog",
     interfaceDependencies: [
+        .core("Navigation"),
         .core("CoreModels")
     ],
     dependencies: [
+        .core("Navigation"),
         .core("CoreModels"),
         .coreInterface("Networking")
     ],
@@ -21,10 +23,12 @@ let project = Project.feature(
         .core("CoreModels")
     ],
     testsDependencies: [
+        .core("Navigation"),
         .coreInterface("Networking"),
         .coreTesting("Networking")
     ],
     exampleDependencies: [
+        .core("Navigation"),
         .core("CoreModels")
     ]
 )

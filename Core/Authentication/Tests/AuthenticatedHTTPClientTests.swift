@@ -14,17 +14,21 @@ import NetworkingTesting
 
 @Suite
 struct AuthenticatedHTTPClientTests {
+    private let baseDate = Date(timeIntervalSince1970: 1_700_000_000)
+
+    // MARK: - Reactive 401 Refresh
+
     @Test("Concurrent 401 responses share a single token refresh and retry with new token")
     func concurrent401SharesSingleRefresh() async throws {
-        let initialTokens = AuthFixtures.tokens(
+        let initialTokens = AuthFixtures.authTokens(
             accessToken: "expired-access",
             refreshToken: "one-time-refresh",
-            expiresAt: "2026-12-08T08:00:00Z"
+            expiresAt: baseDate.addingTimeInterval(3600)
         )
-        let refreshedTokens = AuthFixtures.tokens(
+        let refreshedTokens = AuthFixtures.authTokens(
             accessToken: "fresh-access",
             refreshToken: "fresh-refresh",
-            expiresAt: "2026-12-08T09:00:00Z"
+            expiresAt: baseDate.addingTimeInterval(7200)
         )
         let tokenStorage = InMemoryAuthTokenStorage(initialTokens: initialTokens)
         let barrier = TwoRequestBarrier()
@@ -34,24 +38,26 @@ struct AuthenticatedHTTPClientTests {
             let authHeader = request.value(forHTTPHeaderField: "Authorization")
             if authHeader == "Bearer expired-access" {
                 await barrier.markInitialFailure()
-                return (Data(), makeResponse(url: request.url, statusCode: 401))
+                return (Data(), HTTPTestHelpers.makeResponse(url: request.url, statusCode: 401))
             }
             if authHeader == "Bearer fresh-access" {
                 let path = request.url?.path ?? ""
-                return (Data(path.utf8), makeResponse(url: request.url, statusCode: 200))
+                return (Data(path.utf8), HTTPTestHelpers.makeResponse(url: request.url, statusCode: 200))
             }
-            return (Data(), makeResponse(url: request.url, statusCode: 500))
+            return (Data(), HTTPTestHelpers.makeResponse(url: request.url, statusCode: 500))
         }
 
         let sut = AuthenticatedHTTPClient(
             decoratee: decoratee,
-            tokenStorage: tokenStorage
-        ) { usedRefreshToken in
-            await barrier.waitForBothFailures()
-            try await Task.sleep(for: .milliseconds(20))
-            await refreshRecorder.record(refreshToken: usedRefreshToken)
-            return refreshedTokens
-        }
+            tokenStorage: tokenStorage,
+            now: { baseDate },
+            refreshTokens: { usedRefreshToken in
+                await barrier.waitForBothFailures()
+                try await Task.sleep(for: .milliseconds(20))
+                await refreshRecorder.record(refreshToken: usedRefreshToken)
+                return refreshedTokens
+            }
+        )
 
         let meURL = try #require(URL(string: "https://example.test/api/v1/me"))
         let progressURL = try #require(URL(string: "https://example.test/api/v1/me/progress"))
@@ -70,15 +76,15 @@ struct AuthenticatedHTTPClientTests {
 
     @Test("Already refreshed storage avoids duplicate refresh call on retry")
     func alreadyRefreshedStorageSkipsRefresh() async throws {
-        let initialTokens = AuthFixtures.tokens(
+        let initialTokens = AuthFixtures.authTokens(
             accessToken: "expired-access",
             refreshToken: "old-refresh",
-            expiresAt: "2026-12-08T08:00:00Z"
+            expiresAt: baseDate.addingTimeInterval(3600)
         )
-        let newerTokens = AuthFixtures.tokens(
+        let newerTokens = AuthFixtures.authTokens(
             accessToken: "newer-access",
             refreshToken: "newer-refresh",
-            expiresAt: "2026-12-08T09:00:00Z"
+            expiresAt: baseDate.addingTimeInterval(7200)
         )
         let tokenStorage = InMemoryAuthTokenStorage(initialTokens: initialTokens)
         let refreshRecorder = RefreshRecorder()
@@ -86,18 +92,20 @@ struct AuthenticatedHTTPClientTests {
         let decoratee = MockHTTPClient { request in
             if request.value(forHTTPHeaderField: "Authorization") == "Bearer expired-access" {
                 try await tokenStorage.save(newerTokens)
-                return (Data(), makeResponse(url: request.url, statusCode: 401))
+                return (Data(), HTTPTestHelpers.makeResponse(url: request.url, statusCode: 401))
             }
-            return (Data("ok".utf8), makeResponse(url: request.url, statusCode: 200))
+            return (Data("ok".utf8), HTTPTestHelpers.makeResponse(url: request.url, statusCode: 200))
         }
 
         let sut = AuthenticatedHTTPClient(
             decoratee: decoratee,
-            tokenStorage: tokenStorage
-        ) { refreshToken in
-            await refreshRecorder.record(refreshToken: refreshToken)
-            return initialTokens
-        }
+            tokenStorage: tokenStorage,
+            now: { baseDate },
+            refreshTokens: { refreshToken in
+                await refreshRecorder.record(refreshToken: refreshToken)
+                return initialTokens
+            }
+        )
 
         let url = try #require(URL(string: "https://example.test/api/v1/me"))
         let (data, response) = try await sut.data(URLRequest(url: url))
@@ -112,10 +120,10 @@ struct AuthenticatedHTTPClientTests {
 
     @Test("Refresh failure propagates to all concurrent callers")
     func refreshFailurePropagatesToAllCallers() async throws {
-        let initialTokens = AuthFixtures.tokens(
+        let initialTokens = AuthFixtures.authTokens(
             accessToken: "expired-access",
             refreshToken: "expired-refresh",
-            expiresAt: "2026-12-08T08:00:00Z"
+            expiresAt: baseDate.addingTimeInterval(3600)
         )
         let tokenStorage = InMemoryAuthTokenStorage(initialTokens: initialTokens)
         let barrier = TwoRequestBarrier()
@@ -123,18 +131,20 @@ struct AuthenticatedHTTPClientTests {
 
         let decoratee = MockHTTPClient { request in
             await barrier.markInitialFailure()
-            return (Data(), makeResponse(url: request.url, statusCode: 401))
+            return (Data(), HTTPTestHelpers.makeResponse(url: request.url, statusCode: 401))
         }
 
         let sut = AuthenticatedHTTPClient(
             decoratee: decoratee,
-            tokenStorage: tokenStorage
-        ) { refreshToken in
-            await barrier.waitForBothFailures()
-            try await Task.sleep(for: .milliseconds(20))
-            await refreshRecorder.record(refreshToken: refreshToken)
-            throw HTTPClientError.authenticationRequired
-        }
+            tokenStorage: tokenStorage,
+            now: { baseDate },
+            refreshTokens: { refreshToken in
+                await barrier.waitForBothFailures()
+                try await Task.sleep(for: .milliseconds(20))
+                await refreshRecorder.record(refreshToken: refreshToken)
+                throw HTTPClientError.authenticationRequired
+            }
+        )
 
         let meURL = try #require(URL(string: "https://example.test/api/v1/me"))
         let progressURL = try #require(URL(string: "https://example.test/api/v1/me/progress"))
@@ -150,27 +160,28 @@ struct AuthenticatedHTTPClientTests {
 
     @Test("Logout during in-flight refresh discards refreshed tokens and skips session expiry callback")
     func logoutDuringInFlightRefreshDoesNotSaveTokens() async throws {
-        let initialTokens = AuthFixtures.tokens(
+        let initialTokens = AuthFixtures.authTokens(
             accessToken: "expired-access",
             refreshToken: "refresh-token",
-            expiresAt: "2026-12-08T08:00:00Z"
+            expiresAt: baseDate.addingTimeInterval(3600)
         )
-        let refreshedTokens = AuthFixtures.tokens(
+        let refreshedTokens = AuthFixtures.authTokens(
             accessToken: "fresh-access",
             refreshToken: "fresh-refresh",
-            expiresAt: "2026-12-08T09:00:00Z"
+            expiresAt: baseDate.addingTimeInterval(7200)
         )
         let tokenStorage = InMemoryAuthTokenStorage(initialTokens: initialTokens)
         let expiryRecorder = SessionExpiryRecorder()
 
         let decoratee = MockHTTPClient { request in
-            (Data(), makeResponse(url: request.url, statusCode: 401))
+            (Data(), HTTPTestHelpers.makeResponse(url: request.url, statusCode: 401))
         }
 
         let sut = AuthenticatedHTTPClient(
             decoratee: decoratee,
             tokenStorage: tokenStorage,
             onSessionExpired: { Task { await expiryRecorder.record() } },
+            now: { baseDate },
             refreshTokens: { _ in
                 try await tokenStorage.clear()
                 return refreshedTokens
@@ -188,10 +199,10 @@ struct AuthenticatedHTTPClientTests {
 
     @Test("Unrecoverable refresh status clears storage and notifies session expiry once", arguments: [400, 401, 403])
     func unrecoverableRefreshStatusClearsStorageOnce(statusCode: Int) async throws {
-        let initialTokens = AuthFixtures.tokens(
+        let initialTokens = AuthFixtures.authTokens(
             accessToken: "expired-access",
             refreshToken: "dead-refresh",
-            expiresAt: "2026-12-08T08:00:00Z"
+            expiresAt: baseDate.addingTimeInterval(3600)
         )
         let tokenStorage = InMemoryAuthTokenStorage(initialTokens: initialTokens)
         let expiryRecorder = SessionExpiryRecorder()
@@ -200,13 +211,14 @@ struct AuthenticatedHTTPClientTests {
             throw APIClientError.server(statusCode: statusCode, reason: "Invalid refresh token.")
         }
         let decoratee = MockHTTPClient { request in
-            (Data(), makeResponse(url: request.url, statusCode: 401))
+            (Data(), HTTPTestHelpers.makeResponse(url: request.url, statusCode: 401))
         }
 
         let sut = AuthenticatedHTTPClient(
             decoratee: decoratee,
             tokenStorage: tokenStorage,
             refreshClient: refreshClient,
+            now: { baseDate },
             onSessionExpired: { Task { await expiryRecorder.record() } }
         )
 
@@ -229,10 +241,10 @@ struct AuthenticatedHTTPClientTests {
 
     @Test("Transient refresh failure preserves stored tokens and does not expire session")
     func transientRefreshFailurePreservesTokens() async throws {
-        let initialTokens = AuthFixtures.tokens(
+        let initialTokens = AuthFixtures.authTokens(
             accessToken: "expired-access",
             refreshToken: "valid-refresh",
-            expiresAt: "2026-12-08T08:00:00Z"
+            expiresAt: baseDate.addingTimeInterval(3600)
         )
         let tokenStorage = InMemoryAuthTokenStorage(initialTokens: initialTokens)
         let expiryRecorder = SessionExpiryRecorder()
@@ -241,13 +253,14 @@ struct AuthenticatedHTTPClientTests {
             throw APIClientError.server(statusCode: 503, reason: "Service unavailable")
         }
         let decoratee = MockHTTPClient { request in
-            (Data(), makeResponse(url: request.url, statusCode: 401))
+            (Data(), HTTPTestHelpers.makeResponse(url: request.url, statusCode: 401))
         }
 
         let sut = AuthenticatedHTTPClient(
             decoratee: decoratee,
             tokenStorage: tokenStorage,
             refreshClient: refreshClient,
+            now: { baseDate },
             onSessionExpired: { Task { await expiryRecorder.record() } }
         )
 
@@ -264,24 +277,7 @@ struct AuthenticatedHTTPClientTests {
     }
 }
 
-private extension AuthenticatedHTTPClientTests {
-    func makeResponse(url: URL?, statusCode: Int) -> HTTPURLResponse {
-        HTTPURLResponse(
-            url: url ?? URL(string: "https://example.test/")!,
-            statusCode: statusCode,
-            httpVersion: nil,
-            headerFields: nil
-        )!
-    }
-}
-
-private actor RefreshRecorder {
-    private(set) var tokens: [String] = []
-
-    func record(refreshToken: String) {
-        tokens.append(refreshToken)
-    }
-}
+// MARK: - Helpers
 
 private actor SessionExpiryRecorder {
     private(set) var count = 0

@@ -5,7 +5,8 @@
 //  Created by Kirill Pukhov on 27.11.2026.
 //
 
-import SwiftUI
+import Foundation
+import Navigation
 
 enum CatalogRoute: Hashable, Sendable {
     case courseDetails(UUID)
@@ -13,13 +14,13 @@ enum CatalogRoute: Hashable, Sendable {
 
 @MainActor
 final class CatalogRouter {
-    @Binding private var path: NavigationPath
+    private let navigator: any StackNavigator
 
-    init(path: Binding<NavigationPath>) {
-        _path = path
+    init(navigator: any StackNavigator) {
+        self.navigator = navigator
     }
 
     func showCourseDetails(with id: UUID) {
-        path.append(CatalogRoute.courseDetails(id))
+        navigator.push(CatalogRoute.courseDetails(id))
     }
 }

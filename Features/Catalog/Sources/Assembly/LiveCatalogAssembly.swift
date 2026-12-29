@@ -6,17 +6,20 @@
 //
 
 import SwiftUI
+import CoreModels
+import Navigation
 import CatalogInterface
 
 public struct LiveCatalogAssembly: CatalogAssembly {
     @MainActor
     public func build(
-        path: Binding<NavigationPath>,
+        stackNavigator: any StackNavigator,
+        continueWatching: @escaping @Sendable () async throws -> [ContinueWatching],
         externalRouter: any CatalogExternalRouter,
         repository: any CourseRepository
     ) -> AnyView {
-        let router = CatalogRouter(path: path)
-        let interactor = CatalogInteractor(repository: repository)
+        let router = CatalogRouter(navigator: stackNavigator)
+        let interactor = CatalogInteractor(repository: repository, continueWatching: continueWatching)
         let presenter = CatalogPresenter(interactor: interactor, router: router)
         let courseAssembly = CourseAssembly(repository: repository, externalRouter: externalRouter)
         return AnyView(CatalogView(presenter: presenter, courseAssembly: courseAssembly))

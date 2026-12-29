@@ -8,6 +8,8 @@
 import Foundation
 import Testing
 import SwiftUI
+import Navigation
+import CoreModels
 @testable import Catalog
 import CatalogInterface
 import CatalogTesting
@@ -16,6 +18,38 @@ import NetworkingInterface
 @Suite
 @MainActor
 struct CatalogPresenterTests {
+    @Test
+    func restoresFeaturedCourseAndPaginatesFromLastVisibleCard() async {
+        let courses = CatalogFixtures.defaultCourseSummaries
+        let first = courses[0]
+        let active = courses[1]
+        let repository = MockCourseRepository { _, _, _ in
+            MockCourseSummariesPaginator(pages: [.success(([first, active], true)), .success(([courses[2]], false))])
+        }
+        var lesson = CatalogFixtures.lesson()
+        lesson.progress = .init(lessonID: lesson.id, position: lesson.duration, isCompleted: true)
+        let details = CatalogFixtures.courseDetails(
+            id: active.id,
+            lessons: [lesson, CatalogFixtures.lesson(id: UUID())]
+        )
+        await repository.setFetchCourseDetailsResult(.success(details))
+        let interactor = CatalogInteractor(repository: repository) {
+            [ContinueWatching(
+                lessonID: UUID(), lessonTitle: "Lesson", lessonPosition: 2, durationSeconds: 30,
+                hlsURL: nil, courseID: active.id, courseTitle: active.title, coverURL: nil,
+                positionSeconds: 10, isCompleted: false, updatedAt: nil
+            )]
+        }
+        let presenter = CatalogPresenter(interactor: interactor, router: CatalogRouter(navigator: Navigator()))
+        await presenter.loadIfNeeded()
+        #expect(presenter.featured?.id == active.id)
+        #expect(presenter.featured?.completed == 1)
+        await presenter.loadMoreIfNeeded(after: active)
+        #expect(presenter.moreCourses.count == 1)
+        await presenter.loadMoreIfNeeded(after: first)
+        #expect(presenter.moreCourses.map(\.id) == [first.id, courses[2].id])
+    }
+
     @Test
     func featuredCourseFollowsProgressWithoutDuplicatingCards() async {
         let courses = CatalogFixtures.defaultCourseSummaries
@@ -38,17 +72,19 @@ struct CatalogPresenterTests {
         #expect(presenter.moreCourses.first?.fraction == 1)
     }
 
-    @Observable
-    final class Navigation {
+    final class Navigator: StackNavigator {
         var path = NavigationPath()
+        func push(_ item: any Hashable) { path.append(item) }
+        func pop() { path.removeLast() }
+        func popToRoot() { path = NavigationPath() }
     }
 
     @Test
     func courseSelectionPushesInternalRoute() {
-        @Bindable var navigation = Navigation()
+        let navigation = Navigator()
         let presenter = CatalogPresenter(
             interactor: CatalogInteractor(repository: MockCourseRepository()),
-            router: CatalogRouter(path: $navigation.path)
+            router: CatalogRouter(navigator: navigation)
         )
         let id = UUID()
         presenter.didSelectCourse(with: id)
@@ -260,7 +296,7 @@ private extension CatalogPresenterTests {
         repository: MockCourseRepository
     ) -> CatalogPresenter {
         let interactor = CatalogInteractor(repository: repository)
-        let router = CatalogRouter(path: .constant(.init()))
+        let router = CatalogRouter(navigator: Navigator())
         return CatalogPresenter(interactor: interactor, router: router)
     }
 }

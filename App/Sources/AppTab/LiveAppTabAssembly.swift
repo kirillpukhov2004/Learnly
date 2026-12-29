@@ -11,13 +11,14 @@ struct LiveAppTabAssembly: AppTabAssembly {
     @MainActor
     func build(container: AppContainer) -> AnyView {
         let router = LiveAppTabRouter()
-        @Bindable var navigation = router.catalogNavigationRouter
+        let profileRepository = container.profileRepository
         return AnyView(
             AppTabView(
                 router: router,
                 makeCatalogView: {
                     container.catalogAssembly.build(
-                        path: $navigation.path,
+                        stackNavigator: router.catalogNavigationRouter,
+                        continueWatching: { try await profileRepository.fetchContinueWatching() },
                         externalRouter: router.catalogExternalRouter,
                         repository: container.courseRepository
                     )

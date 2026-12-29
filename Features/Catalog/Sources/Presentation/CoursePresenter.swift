@@ -32,7 +32,13 @@ final class CoursePresenter {
     }
 
     func load() async {
-        state = .loading
+        let refreshing: Bool
+        if case .loaded = state {
+            refreshing = true
+        } else {
+            refreshing = false
+            state = .loading
+        }
         do {
             let course = try await interactor.load()
             try Task.checkCancellation()
@@ -60,7 +66,7 @@ final class CoursePresenter {
             state = .loaded(course, lessons)
             onProgress(completedCount, hasStarted && nextLesson != nil)
         } catch {
-            if !Task.isCancelled {
+            if !refreshing && !Task.isCancelled {
                 state = .error
             }
         }
