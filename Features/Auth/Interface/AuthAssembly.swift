@@ -6,9 +6,10 @@
 //
 
 import SwiftUI
+import Navigation
 import AuthenticationInterface
 
 public protocol AuthAssembly {
     @MainActor
-    func build(authSessionService: any AuthSessionService) -> AnyView
+    func build(stackNavigator: any StackNavigator, authSessionService: any AuthSessionService) -> AnyView
 }

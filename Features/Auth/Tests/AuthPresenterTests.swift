@@ -12,6 +12,7 @@ import AuthInterface
 import AuthenticationInterface
 import AuthenticationTesting
 import NetworkingInterface
+import Navigation
 
 @Suite
 @MainActor
@@ -249,7 +250,7 @@ private extension AuthPresenterTests {
         service: MockAuthSessionService = MockAuthSessionService()
     ) -> AuthPresenter {
         let interactor = AuthInteractor(authSessionService: service)
-        return AuthPresenter(interactor: interactor, router: AuthRouter())
+        return AuthPresenter(interactor: interactor, router: AuthRouter(stackNavigator: StubStackNavigator()))
     }
 
     func waitUntilIdle(_ presenter: AuthPresenter) async {
@@ -280,4 +281,11 @@ private actor LoginSuspensionGate {
             waiter = continuation
         }
     }
+}
+
+@MainActor
+private final class StubStackNavigator: StackNavigator {
+    func push(_ item: any Hashable) {}
+    func pop() {}
+    func popToRoot() {}
 }
