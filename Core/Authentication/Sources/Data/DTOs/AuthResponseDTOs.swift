@@ -5,6 +5,7 @@
 //  Created by Kirill Pukhov on 03.12.2026.
 //
 
+import Foundation
 import CoreModels
 
 struct AuthResponseDTO: Decodable, Sendable {
@@ -17,10 +18,8 @@ struct AuthResponseDTO: Decodable, Sendable {
 }
 
 extension AuthResponseDTO {
-    func toAuthTokens() throws -> AuthTokens {
-        guard let expiresAtDate = ISO8601DateParser.parse(expiresAt) else {
-            throw DTOMappingError.invalidData(key: "expiresAt", value: expiresAt)
-        }
+    func toAuthTokens(now: Date) -> AuthTokens {
+        let expiresAtDate = now.addingTimeInterval(TimeInterval(expiresIn))
         return AuthTokens(
             accessToken: accessToken,
             refreshToken: refreshToken,

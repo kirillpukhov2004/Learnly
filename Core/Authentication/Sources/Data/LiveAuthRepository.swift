@@ -5,6 +5,7 @@
 //  Created by Kirill Pukhov on 11.12.2026.
 //
 
+import Foundation
 import CoreModels
 import NetworkingInterface
 import AuthenticationInterface
@@ -12,6 +13,7 @@ import AuthenticationInterface
 public final class LiveAuthRepository: AuthRepository {
     private let apiClient: any APIClient
     private let tokenStorage: any AuthTokenStorage
+    private let now: @Sendable () -> Date
 
     // MARK: - Lifecycle
 
@@ -19,9 +21,14 @@ public final class LiveAuthRepository: AuthRepository {
         self.init(apiClient: apiClient, tokenStorage: tokenStorage as any AuthTokenStorage)
     }
 
-    init(apiClient: any APIClient, tokenStorage: any AuthTokenStorage) {
+    init(
+        apiClient: any APIClient,
+        tokenStorage: any AuthTokenStorage,
+        now: @Sendable @escaping () -> Date = Date.init
+    ) {
         self.apiClient = apiClient
         self.tokenStorage = tokenStorage
+        self.now = now
     }
 
     // MARK: - Session
@@ -89,7 +96,7 @@ public final class LiveAuthRepository: AuthRepository {
     private func authenticate(endpoint: AuthEndpoint) async throws -> User {
         let response: AuthResponseDTO = try await apiClient.data(endpoint)
         let user = try response.user.toDomain(baseURL: apiClient.baseURL)
-        let authTokens = try response.toAuthTokens()
+        let authTokens = response.toAuthTokens(now: now())
         try await tokenStorage.save(authTokens)
         return user
     }

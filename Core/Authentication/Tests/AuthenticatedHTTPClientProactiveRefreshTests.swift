@@ -190,4 +190,35 @@ struct ProactiveTokenRefreshTests {
         #expect(requests.count == 2)
         #expect(requests.allSatisfy { $0.value(forHTTPHeaderField: "Authorization") == "Bearer fresh-access" })
     }
+
+    @Test("Proactive refresh via refreshClient computes expiresAt from local now plus expiresIn")
+    func proactiveRefreshViaRefreshClientUsesLocalNowPlusExpiresIn() async throws {
+        let initialTokens = AuthFixtures.authTokens(
+            accessToken: "expired-access",
+            refreshToken: "old-refresh",
+            expiresAt: baseDate.addingTimeInterval(-10)
+        )
+        let tokenStorage = InMemoryAuthTokenStorage(initialTokens: initialTokens)
+        let refreshClient = MockAPIClient { _ in AuthFixtures.authResponseData }
+        let decoratee = MockHTTPClient { request in
+            (Data("ok".utf8), HTTPTestHelpers.makeResponse(url: request.url, statusCode: 200))
+        }
+
+        let sut = AuthenticatedHTTPClient(
+            decoratee: decoratee,
+            tokenStorage: tokenStorage,
+            refreshClient: refreshClient,
+            now: { baseDate },
+            onSessionExpired: {}
+        )
+
+        let url = try #require(URL(string: "https://example.test/api/v1/me"))
+        let (_, response) = try await sut.data(URLRequest(url: url))
+
+        #expect(response.statusCode == 200)
+        let savedTokens = try #require(await tokenStorage.tokens)
+        #expect(savedTokens.accessToken == "access-123")
+        #expect(savedTokens.refreshToken == "refresh-456")
+        #expect(savedTokens.expiresAt == baseDate.addingTimeInterval(3600))
+    }
 }

@@ -55,7 +55,8 @@ public actor AuthenticatedHTTPClient: HTTPClient {
         ) { refreshToken in
             try await Self.refreshTokens(
                 refreshToken: refreshToken,
-                apiClient: refreshClient
+                apiClient: refreshClient,
+                now: now
             )
         }
     }
@@ -180,12 +181,13 @@ public actor AuthenticatedHTTPClient: HTTPClient {
 
     private static func refreshTokens(
         refreshToken: String,
-        apiClient: any APIClient
+        apiClient: any APIClient,
+        now: @Sendable () -> Date
     ) async throws -> AuthTokens {
         let endpoint = AuthEndpoint.refresh(RefreshTokenRequestDTO(refreshToken: refreshToken))
         do {
             let dto: AuthResponseDTO = try await apiClient.data(endpoint)
-            return try dto.toAuthTokens()
+            return dto.toAuthTokens(now: now())
         } catch APIClientError.server(statusCode: let statusCode, reason: _)
             where Self.unrecoverableRefreshStatusCodes.contains(statusCode) {
             throw HTTPClientError.authenticationRequired
