@@ -15,6 +15,7 @@ struct LiveAppTabAssembly: AppTabAssembly {
         return AnyView(
             AppTabView(
                 router: router,
+                makePlayerView: { container.playerAssembly.build(item: $0) },
                 makeCatalogView: {
                     container.catalogAssembly.build(
                         stackNavigator: router.catalogNavigationRouter,

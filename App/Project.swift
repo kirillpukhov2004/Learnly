@@ -54,6 +54,8 @@ let project = Project(
                 .coreInterface("Authentication"),
                 .feature("Auth"),
                 .featureInterface("Auth"),
+                .feature("Player"),
+                .featureInterface("Player"),
                 .feature("Catalog"),
                 .featureInterface("Catalog"),
                 .feature("Profile"),
@@ -69,7 +71,6 @@ let project = Project(
             deploymentTargets: .iOS("17.0"),
             sources: ["Tests/**"],
             dependencies: [
-                .core("CoreModels"),
                 .target(name: "Learnly")
             ],
             settings: targetSettings

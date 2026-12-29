@@ -14,6 +14,8 @@ import Auth
 import AuthInterface
 import Catalog
 import CatalogInterface
+import Player
+import PlayerInterface
 import Profile
 import ProfileInterface
 
@@ -22,6 +24,7 @@ final class LiveAppContainer: AppContainer {
 
     let appTabAssembly: any AppTabAssembly
     let authAssembly: any AuthAssembly
+    let playerAssembly: any PlayerAssembly
     let catalogAssembly: any CatalogAssembly
     let profileAssembly: any ProfileAssembly
 
@@ -59,6 +62,7 @@ final class LiveAppContainer: AppContainer {
 
         self.appTabAssembly = LiveAppTabAssembly()
         self.authAssembly = LiveAuthAssembly()
+        self.playerAssembly = LivePlayerAssembly()
         self.catalogAssembly = LiveCatalogAssembly()
         self.profileAssembly = LiveProfileAssembly()
     }

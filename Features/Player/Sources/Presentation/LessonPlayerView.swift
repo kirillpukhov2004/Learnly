@@ -11,9 +11,15 @@ import CoreModels
 struct LessonPlayerView: View {
     let item: ContinueWatching
 
-    @State private var presenter = LessonPlayerPresenter()
+    @State private var presenter: LessonPlayerPresenter
+
+    init(item: ContinueWatching, presenter: LessonPlayerPresenter) {
+        self.item = item
+        _presenter = State(initialValue: presenter)
+    }
 
     var body: some View {
+        @Bindable var router = presenter.router
         ScrollView {
             VStack(alignment: .leading, spacing: 16) {
                 playerSection
@@ -25,7 +31,15 @@ struct LessonPlayerView: View {
         .navigationTitle("Lesson \(item.lessonPosition)")
         .navigationBarTitleDisplayMode(.inline)
         .onAppear { presenter.start(item) }
-        .onDisappear { presenter.stop() }
+        .onDisappear {
+            if !router.isFullScreen { presenter.stop() }
+        }
+        .fullScreenCover(isPresented: $router.isFullScreen) {
+            video
+                .background(Color.black.ignoresSafeArea())
+                .statusBarHidden()
+                .accessibilityAction(.escape) { router.isFullScreen = false }
+        }
     }
 }
 
@@ -36,20 +50,10 @@ private extension LessonPlayerView {
     @ViewBuilder
     var playerSection: some View {
         if item.hlsURL != nil {
-            LessonVideoSurface(player: presenter.player)
+            Color.black
                 .aspectRatio(16 / 9, contentMode: .fit)
-                .background(.black)
                 .overlay {
-                    if presenter.hasFailed {
-                        VStack(spacing: 12) {
-                            Text("Couldn’t play this lesson.")
-                            Button("Try Again") { presenter.retry(item) }
-                                .buttonStyle(.borderedProminent)
-                        }
-                        .foregroundStyle(.white)
-                    } else {
-                        LessonControls(presenter: presenter)
-                    }
+                    if !presenter.router.isFullScreen { video }
                 }
         } else {
             ContentUnavailableView(
@@ -61,6 +65,26 @@ private extension LessonPlayerView {
             .frame(height: 220)
             .background(Color(.secondarySystemGroupedBackground))
         }
+    }
+
+    var video: some View {
+        LessonVideoSurface(player: presenter.player)
+            .background(.black)
+            .overlay {
+                if presenter.hasFailed {
+                    VStack(spacing: 12) {
+                        Text("Couldn’t play this lesson.")
+                        Button("Try Again") { presenter.retry(item) }
+                            .buttonStyle(.borderedProminent)
+                        if presenter.router.isFullScreen {
+                            Button("Exit full screen") { presenter.router.isFullScreen = false }
+                        }
+                    }
+                    .foregroundStyle(.white)
+                } else {
+                    LessonControls(presenter: presenter)
+                }
+            }
     }
 
     var lessonDetailsSection: some View {

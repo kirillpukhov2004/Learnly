@@ -24,6 +24,18 @@ struct LessonControls: View {
                 transport
                 VStack {
                     HStack {
+                        Button {
+                            presenter.router.toggleFullScreen()
+                        } label: {
+                            Image(systemName: presenter.router.isFullScreen
+                                ? "arrow.down.right.and.arrow.up.left"
+                                : "arrow.up.left.and.arrow.down.right")
+                                .frame(width: 44, height: 44)
+                                .contentShape(Rectangle())
+                        }
+                        .accessibilityLabel(
+                            presenter.router.isFullScreen ? Text("Exit full screen") : Text("Full screen")
+                        )
                         Spacer()
                         settings
                     }
@@ -52,11 +64,14 @@ struct LessonControls: View {
 
     private var transport: some View {
         HStack(spacing: 24) {
-            Button("Back 10 seconds", systemImage: "gobackward.10") {
+            Button {
                 presenter.skip(by: -10)
                 interaction += 1
+            } label: {
+                Label("Back 10 seconds", systemImage: "gobackward.10")
+                    .frame(width: 44, height: 44)
+                    .contentShape(Rectangle())
             }
-            .frame(minWidth: 44, minHeight: 44)
 
             Button {
                 presenter.togglePlayback()
@@ -69,16 +84,20 @@ struct LessonControls: View {
                         Image(systemName: presenter.isPlaying ? "pause.fill" : "play.fill")
                     }
                 }
-                    .frame(width: 56, height: 56)
-                    .background(.black.opacity(0.5), in: Circle())
+                .frame(width: 56, height: 56)
+                .background(.black.opacity(0.5), in: Circle())
+                .contentShape(Rectangle())
             }
             .accessibilityLabel(presenter.isPlaying ? Text("Pause") : Text("Play"))
 
-            Button("Forward 10 seconds", systemImage: "goforward.10") {
+            Button {
                 presenter.skip(by: 10)
                 interaction += 1
+            } label: {
+                Label("Forward 10 seconds", systemImage: "goforward.10")
+                    .frame(width: 44, height: 44)
+                    .contentShape(Rectangle())
             }
-            .frame(minWidth: 44, minHeight: 44)
         }
         .labelStyle(.iconOnly)
         .font(.title2.bold())

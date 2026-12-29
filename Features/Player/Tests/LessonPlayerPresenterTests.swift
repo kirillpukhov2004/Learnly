@@ -1,7 +1,7 @@
 import AVFoundation
 import CoreModels
 import Testing
-@testable import Learnly
+@testable import Player
 
 @MainActor
 struct LessonPlayerPresenterTests {
@@ -10,6 +10,27 @@ struct LessonPlayerPresenterTests {
         hlsURL: URL(fileURLWithPath: "/tmp/learnly-test.m3u8"), courseID: UUID(),
         courseTitle: "Course", coverURL: nil, positionSeconds: 15, isCompleted: false, updatedAt: nil
     )
+
+    @Test
+    func fullScreenKeepsPausedSessionAndSettings() throws {
+        let presenter = LessonPlayerPresenter()
+        presenter.start(lesson)
+        defer { presenter.stop() }
+        let item = try #require(presenter.player.currentItem)
+        presenter.player.pause()
+        presenter.speed = 1.5
+        presenter.quality = .p720
+        presenter.router.toggleFullScreen()
+        #expect(presenter.router.isFullScreen)
+        presenter.router.toggleFullScreen()
+        presenter.start(lesson)
+        #expect(!presenter.router.isFullScreen)
+        #expect(presenter.player.currentItem === item)
+        #expect(presenter.player.rate == 0)
+        #expect(presenter.player.defaultRate == 1.5)
+        #expect(item.preferredPeakBitRate == LessonQuality.p720.peakBitRate)
+        #expect(presenter.position == 15)
+    }
 
     @Test
     func resumesAndClampsSeeks() {

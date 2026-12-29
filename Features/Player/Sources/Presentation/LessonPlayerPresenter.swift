@@ -5,7 +5,15 @@ import Observation
 @MainActor
 @Observable
 final class LessonPlayerPresenter {
-    let player = AVPlayer()
+    private let interactor: LessonPlayerInteractor
+    let router: LessonPlayerRouter
+    var player: AVPlayer { interactor.player }
+
+    init(interactor: LessonPlayerInteractor = .init(), router: LessonPlayerRouter = .init()) {
+        self.interactor = interactor
+        self.router = router
+    }
+
     private(set) var isPlaying = false
     private(set) var isBuffering = false
     private(set) var hasFailed = false
@@ -32,9 +40,7 @@ final class LessonPlayerPresenter {
     func start(_ lesson: ContinueWatching) {
         guard let url = lesson.hlsURL, timeObserver == nil else { return }
         if player.currentItem == nil {
-            let item = AVPlayerItem(url: url)
-            item.preferredPeakBitRate = quality.peakBitRate
-            player.replaceCurrentItem(with: item)
+            interactor.prepare(url: url, quality: quality)
             duration = Double(max(0, lesson.durationSeconds))
             if !lesson.isCompleted && lesson.positionSeconds > 0 {
                 seek(to: Double(lesson.positionSeconds))
@@ -142,8 +148,7 @@ final class LessonPlayerPresenter {
         guard seconds.isFinite else { return }
         hasEnded = false
         position = max(0, duration > 0 ? min(seconds, duration) : seconds)
-        let time = CMTime(seconds: position, preferredTimescale: 600)
-        player.seek(to: time, toleranceBefore: .zero, toleranceAfter: .zero)
+        interactor.seek(to: position)
     }
 
     private func updateProgress() {
