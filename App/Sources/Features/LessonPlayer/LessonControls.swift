@@ -20,7 +20,7 @@ struct LessonControls: View {
                 .contentShape(Rectangle())
                 .onTapGesture { isVisible.toggle() }
 
-            if isVisible || voiceOverEnabled {
+            if isVisible || voiceOverEnabled || presenter.isBuffering {
                 transport
                 VStack {
                     HStack {
@@ -62,7 +62,13 @@ struct LessonControls: View {
                 presenter.togglePlayback()
                 interaction += 1
             } label: {
-                Image(systemName: presenter.isPlaying ? "pause.fill" : "play.fill")
+                ZStack {
+                    if presenter.isBuffering {
+                        ProgressView().tint(.white).accessibilityLabel("Buffering")
+                    } else {
+                        Image(systemName: presenter.isPlaying ? "pause.fill" : "play.fill")
+                    }
+                }
                     .frame(width: 56, height: 56)
                     .background(.black.opacity(0.5), in: Circle())
             }

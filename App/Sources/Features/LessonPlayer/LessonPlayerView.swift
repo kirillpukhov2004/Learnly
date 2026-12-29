@@ -40,7 +40,16 @@ private extension LessonPlayerView {
                 .aspectRatio(16 / 9, contentMode: .fit)
                 .background(.black)
                 .overlay {
-                    LessonControls(presenter: presenter)
+                    if presenter.hasFailed {
+                        VStack(spacing: 12) {
+                            Text("Couldn’t play this lesson.")
+                            Button("Try Again") { presenter.retry(item) }
+                                .buttonStyle(.borderedProminent)
+                        }
+                        .foregroundStyle(.white)
+                    } else {
+                        LessonControls(presenter: presenter)
+                    }
                 }
         } else {
             ContentUnavailableView(
