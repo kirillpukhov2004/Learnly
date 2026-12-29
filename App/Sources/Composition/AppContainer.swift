@@ -13,6 +13,7 @@ import Auth
 import AuthInterface
 import Catalog
 import CatalogInterface
+import PlayerInterface
 import Profile
 import ProfileInterface
 
@@ -20,6 +21,7 @@ import ProfileInterface
 protocol AppContainer: AnyObject {
     var appTabAssembly: any AppTabAssembly { get }
     var authAssembly: any AuthAssembly { get }
+    var playerAssembly: any PlayerAssembly { get }
     var catalogAssembly: any CatalogAssembly { get }
     var profileAssembly: any ProfileAssembly { get }
 

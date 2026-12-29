@@ -6,21 +6,25 @@
 //
 
 import SwiftUI
+import CoreModels
 
 struct AppTabView: View {
     @State private var router: AppTabRouter
 
+    private let makePlayerView: (ContinueWatching) -> AnyView
     private let makeCatalogView: () -> AnyView
     private let makeShortsView: () -> AnyView
     private let makeProfileView: () -> AnyView
 
     init(
         router: AppTabRouter,
+        makePlayerView: @escaping (ContinueWatching) -> AnyView,
         makeCatalogView: @escaping () -> AnyView,
         makeShortsView: @escaping () -> AnyView,
         makeProfileView: @escaping () -> AnyView
     ) {
         self._router = State(initialValue: router)
+        self.makePlayerView = makePlayerView
         self.makeCatalogView = makeCatalogView
         self.makeShortsView = makeShortsView
         self.makeProfileView = makeProfileView
@@ -66,7 +70,7 @@ extension AppTabView {
     func destination(for route: ProfileExternalRoute) -> some View {
         switch route {
         case .lessonPlayer(let item):
-            LessonPlayerView(item: item)
+            makePlayerView(item)
         }
     }
 
@@ -74,7 +78,7 @@ extension AppTabView {
     func destination(for route: CatalogExternalRoute) -> some View {
         switch route {
         case .lessonPlayer(let item):
-            LessonPlayerView(item: item)
+            makePlayerView(item)
         }
     }
 }
