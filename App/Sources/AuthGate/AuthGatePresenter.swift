@@ -56,12 +56,20 @@ final class AuthGatePresenter {
     }
 
     private func consumePendingDeepLinkIfPossible() {
-        guard state == .unauthenticated, let deepLink = pendingDeepLink else { return }
-        pendingDeepLink = nil
-        switch deepLink {
-        case .resetPassword(let token):
-            router.popToRoot()
-            router.push(AuthDeepLinkRoute.resetPassword(token: token))
+        guard let deepLink = pendingDeepLink else { return }
+
+        switch state {
+        case .authenticated:
+            pendingDeepLink = nil
+        case .unauthenticated:
+            pendingDeepLink = nil
+            switch deepLink {
+            case .resetPassword(let token):
+                router.popToRoot()
+                router.push(AuthDeepLinkRoute.resetPassword(token: token))
+            }
+        case .loading, .restoreFailed:
+            return
         }
     }
 }
