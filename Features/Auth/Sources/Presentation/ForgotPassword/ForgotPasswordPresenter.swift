@@ -16,7 +16,10 @@ final class ForgotPasswordPresenter {
     private let emailValidator = EmailValidator()
 
     var email: String = ""
-    var emailError: String?
+    var emailError: String? {
+        guard email != "" else { return nil }
+        return validateEmail()
+    }
     var code: String = "" {
         didSet {
             guard oldValue != code else { return }
@@ -84,6 +87,17 @@ final class ForgotPasswordPresenter {
     func cancelSubmission() {
         submitTask?.cancel()
         submitTask = nil
+    }
+
+    func validateEmail() -> String? {
+        let trimmed = email.trimmingCharacters(in: .whitespacesAndNewlines)
+        if trimmed.isEmpty {
+            return "Please enter your email."
+        }
+        if !emailValidator.isValid(trimmed) {
+            return "Please enter a valid email address."
+        }
+        return nil
     }
 
     private func handleSubmissionError(_ error: any Error) {
