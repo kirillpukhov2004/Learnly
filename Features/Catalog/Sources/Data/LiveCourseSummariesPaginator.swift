@@ -49,7 +49,11 @@ actor LiveCourseSummariesPaginator: CourseSummariesPaginator {
             fetchTask = nil
         }
 
-        return try await task.value
+        return try await withTaskCancellationHandler {
+            try await task.value
+        } onCancel: {
+            task.cancel()
+        }
     }
 
     private func processPage(_ page: Page<CourseSummary>) -> ([CourseSummary], Bool) {
