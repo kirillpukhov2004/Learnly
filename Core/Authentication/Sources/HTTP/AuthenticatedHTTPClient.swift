@@ -80,15 +80,8 @@ public actor AuthenticatedHTTPClient: HTTPClient {
     // MARK: - Token Provider
 
     public func validAccessToken() async throws -> String {
-        guard let storedTokens = try await tokenStorage.load() else {
-            throw HTTPClientError.authenticationRequired
-        }
-
-        if shouldRefresh(storedTokens) {
-            return try await refreshIfNeeded(staleTokens: storedTokens).accessToken
-        }
-
-        return storedTokens.accessToken
+        let validTokens = try await validAuthTokens()
+        return validTokens.accessToken
     }
 
     public func refreshAccessToken(afterUnauthorizedToken staleToken: String) async throws -> String {
@@ -134,20 +127,7 @@ public actor AuthenticatedHTTPClient: HTTPClient {
         onRetry: (() -> Void)? = nil,
         handler: (URLRequest) async throws -> (Data, HTTPURLResponse)
     ) async throws -> (Data, HTTPURLResponse) {
-        guard let storedTokens = try await tokenStorage.load() else {
-            throw HTTPClientError.authenticationRequired
-        }
-
-        let activeTokens: AuthTokens
-        if shouldRefresh(storedTokens) {
-            do {
-                activeTokens = try await refreshIfNeeded(staleTokens: storedTokens)
-            } catch HTTPClientError.noInternet {
-                activeTokens = storedTokens
-            }
-        } else {
-            activeTokens = storedTokens
-        }
+        let activeTokens = try await validAuthTokens()
 
         var authenticatedRequest = request
         authenticateRequest(&authenticatedRequest, accessToken: activeTokens.accessToken)
@@ -217,6 +197,22 @@ public actor AuthenticatedHTTPClient: HTTPClient {
         } catch APIClientError.server(statusCode: let statusCode, reason: _)
             where Self.unrecoverableRefreshStatusCodes.contains(statusCode) {
             throw HTTPClientError.authenticationRequired
+        }
+    }
+
+    private func validAuthTokens() async throws -> AuthTokens {
+        guard let storedTokens = try await tokenStorage.load() else {
+            throw HTTPClientError.authenticationRequired
+        }
+
+        if shouldRefresh(storedTokens) {
+            do {
+                return try await refreshIfNeeded(staleTokens: storedTokens)
+            } catch HTTPClientError.noInternet {
+                return storedTokens
+            }
+        } else {
+            return storedTokens
         }
     }
 }
