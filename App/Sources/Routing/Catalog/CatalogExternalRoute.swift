@@ -9,6 +9,5 @@ import Foundation
 import CoreModels
 
 enum CatalogExternalRoute: Hashable, Sendable {
-    case courseDetails(UUID)
     case lessonPlayer(ContinueWatching)
 }

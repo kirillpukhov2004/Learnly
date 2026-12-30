@@ -6,8 +6,15 @@
 //
 
 import SwiftUI
+import CoreModels
+import Navigation
 
 public protocol CatalogAssembly {
     @MainActor
-    func build(externalRouter: any CatalogExternalRouter, repository: any CourseRepository) -> AnyView
+    func build(
+        stackNavigator: any StackNavigator,
+        continueWatching: @escaping @Sendable () async throws -> [ContinueWatching],
+        externalRouter: any CatalogExternalRouter,
+        repository: any CourseRepository
+    ) -> AnyView
 }
