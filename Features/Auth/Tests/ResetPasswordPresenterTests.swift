@@ -20,7 +20,7 @@ struct ResetPasswordPresenterTests {
     func successfulSubmit() async {
         let recorder = ResetPasswordCallRecorder()
         let navigator = SpyStackNavigator()
-        let service = MockAuthSessionService(resetPassowrdHandler: { token, newPassword in
+        let service = SpyAuthSessionService(resetPasswordHandler: { token, newPassword in
             await recorder.record(token: token, newPassword: newPassword)
         })
         let sut = makeSUT(service: service, navigator: navigator, token: "  reset-token-123  ")
@@ -41,7 +41,7 @@ struct ResetPasswordPresenterTests {
     @Test("Expired or invalid code with empty reason shows fallback error", arguments: [400, 401, 410])
     func expiredCodeEmptyReasonShowsFallbackError(statusCode: Int) async {
         let navigator = SpyStackNavigator()
-        let service = MockAuthSessionService(resetPassowrdHandler: { _, _ in
+        let service = SpyAuthSessionService(resetPasswordHandler: { _, _ in
             throw APIClientError.server(statusCode: statusCode, reason: "   ")
         })
         let sut = makeSUT(service: service, navigator: navigator, token: "expired-token")
@@ -62,7 +62,7 @@ struct ResetPasswordPresenterTests {
     @Test("Expired code with server reason surfaces trimmed message")
     func expiredCodeWithServerReason() async {
         let navigator = SpyStackNavigator()
-        let service = MockAuthSessionService(resetPassowrdHandler: { _, _ in
+        let service = SpyAuthSessionService(resetPasswordHandler: { _, _ in
             throw APIClientError.server(statusCode: 410, reason: "  Reset token has expired.  ")
         })
         let sut = makeSUT(service: service, navigator: navigator, token: "expired-token")
@@ -80,7 +80,7 @@ struct ResetPasswordPresenterTests {
 
 private extension ResetPasswordPresenterTests {
     func makeSUT(
-        service: MockAuthSessionService = MockAuthSessionService(),
+        service: SpyAuthSessionService = SpyAuthSessionService(),
         navigator: SpyStackNavigator = SpyStackNavigator(),
         token: String = "valid-token"
     ) -> ResetPasswordPresenter {
